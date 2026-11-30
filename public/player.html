@@ -32,7 +32,6 @@
       background: #000; transition: object-fit 0.15s ease;
     }
 
-    /* Subtle edge scrims when controls visible */
     .scrim-layer {
       position: absolute; inset: 0; pointer-events: none; z-index: 2;
       background:
@@ -42,14 +41,9 @@
     }
     .player-stage.controls-visible .scrim-layer { opacity: 1; }
 
-    /* Tap / Double-tap Gesture Layer */
-    .gesture-layer {
-      position: absolute; inset: 0; z-index: 3;
-      display: flex;
-    }
+    .gesture-layer { position: absolute; inset: 0; z-index: 3; display: flex; }
     .gesture-zone { flex: 1; height: 100%; }
 
-    /* Center Double-Tap / Resize Toast */
     .stage-toast {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       z-index: 18; padding: 10px 18px; border-radius: 20px;
@@ -59,7 +53,20 @@
     }
     .stage-toast.show { opacity: 1; }
 
-    /* Controls Master Wrapper */
+    /* Fullscreen Landscape Prompt Pill */
+    .fs-prompt {
+      position: absolute; bottom: 132px; left: 50%; transform: translateX(-50%);
+      z-index: 22; display: none; align-items: center; gap: 8px;
+      padding: 9px 16px; border-radius: 999px;
+      background: rgba(20, 20, 24, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fff; font-size: 13px; font-weight: 700;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+      white-space: nowrap;
+    }
+    .fs-prompt.show { display: inline-flex; }
+
     .controls-overlay {
       position: absolute; inset: 0; z-index: 10;
       display: flex; flex-direction: column; justify-content: space-between;
@@ -71,10 +78,8 @@
     .player-stage.controls-visible .controls-interactive { pointer-events: auto; }
     .player-stage.locked .controls-overlay { opacity: 0; pointer-events: none; }
 
-    /* TOP CONTROLS (TopControls.tsx + Title.tsx) */
-    .top-bar {
-      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-    }
+    /* TOP CONTROLS */
+    .top-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
     .title-pill {
       display: flex; align-items: center; gap: 4px;
       background: var(--pill-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
@@ -89,34 +94,22 @@
     .icon-btn:hover { background: rgba(255,255,255,0.12); }
     .icon-btn:active { transform: scale(0.92); }
     .title-text-wrap { min-width: 0; padding: 2px 0; }
-    .title-primary {
-      font-size: 16px; font-weight: 700; line-height: 22px; color: #fff;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .title-secondary {
-      font-size: 12px; line-height: 15px; color: hsl(0, 0%, 70%);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .title-status {
-      font-size: 10px; line-height: 13px; color: rgba(255,255,255,0.68); margin-top: 1px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
+    .title-primary { font-size: 16px; font-weight: 700; line-height: 22px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .title-secondary { font-size: 12px; line-height: 15px; color: hsl(0, 0%, 70%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .title-status { font-size: 10px; line-height: 13px; color: rgba(255,255,255,0.68); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .top-pill-row {
-      display: flex; align-items: center; gap: 10px; height: 40px;
-      padding: 0 10px; border-radius: 20px;
-      background: var(--pill-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      flex-shrink: 0;
+      display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 20px;
+      background: var(--pill-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); flex-shrink: 0;
     }
     .top-ctrl-btn {
-      width: 32px; height: 32px; border-radius: 16px;
-      display: grid; place-items: center; color: var(--control-color);
-      transition: color 0.14s ease, transform 0.12s ease;
+      width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center;
+      color: var(--control-color); transition: color 0.14s ease, transform 0.12s ease;
     }
     .top-ctrl-btn:hover { color: #fff; }
     .top-ctrl-btn.active { color: var(--m3-primary); }
 
-    /* CENTER PLAY / PAUSE / SEEK */
+    /* CENTER CONTROLS */
     .center-controls {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       display: flex; align-items: center; justify-content: center; gap: clamp(28px, 8vw, 64px);
@@ -133,89 +126,55 @@
 
     .buffering-spinner {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      z-index: 13; display: none; flex-direction: column; align-items: center; gap: 8px;
-      pointer-events: none;
+      z-index: 13; display: none; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
     }
     .buffering-spinner.show { display: flex; }
     .spinner-ring {
       width: 48px; height: 48px; border-radius: 50%;
-      border: 3.5px solid rgba(255,255,255,0.2);
-      border-top-color: var(--m3-primary);
+      border: 3.5px solid rgba(255,255,255,0.2); border-top-color: var(--m3-primary);
       animation: spin 0.75s linear infinite;
     }
     .spinner-label { font-size: 12px; color: rgba(255,255,255,0.85); text-shadow: 0 1px 4px #000; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* LOCKED OVERLAY BUTTON */
     .unlock-pill {
-      position: absolute; top: 18px; right: 18px; z-index: 25;
-      display: none; align-items: center; gap: 6px;
-      padding: 8px 14px; border-radius: 22px;
-      background: rgba(0, 0, 0, 0.72); border: 1px solid rgba(255,255,255,0.2);
-      color: #fff; font-size: 13px; font-weight: 600;
+      position: absolute; top: 18px; right: 18px; z-index: 25; display: none; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 22px; background: rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255,255,255,0.2); color: #fff; font-size: 13px; font-weight: 600;
     }
     .player-stage.locked .unlock-pill { display: inline-flex; }
 
-    /* BOTTOM CONTROLS (Seekbar.tsx + PlayerControlBar.tsx) */
+    /* BOTTOM CONTROLS */
     .bottom-wrap { display: flex; flex-direction: column; gap: 10px; }
-
-    .seekbar-row {
-      display: flex; align-items: center; gap: 12px; padding: 0 6px;
-    }
-    .time-label {
-      color: hsl(0, 0%, 70%); font-size: 12px; font-weight: 400;
-      letter-spacing: 0.2px; min-width: 42px; font-variant-numeric: tabular-nums;
-      cursor: pointer;
-    }
+    .seekbar-row { display: flex; align-items: center; gap: 12px; padding: 0 6px; }
+    .time-label { color: hsl(0, 0%, 70%); font-size: 12px; font-weight: 400; letter-spacing: 0.2px; min-width: 42px; font-variant-numeric: tabular-nums; cursor: pointer; }
     .time-label.right { text-align: right; }
 
-    .seek-track-area {
-      position: relative; flex: 1; height: 26px;
-      display: flex; align-items: center; cursor: pointer; touch-action: none;
-    }
-    .seek-track {
-      position: relative; width: 100%; height: 3px; border-radius: 2px;
-      background: rgba(255,255,255,0.28); transition: height 0.12s ease;
-    }
-    .seek-track-area:hover .seek-track,
-    .seek-track-area.dragging .seek-track { height: 5px; }
-    .seek-buffer {
-      position: absolute; top: 0; left: 0; height: 100%; width: 0%;
-      background: rgba(222, 222, 222, 0.48); border-radius: 2px;
-    }
-    .seek-fill {
-      position: absolute; top: 0; left: 0; height: 100%; width: 0%;
-      background: var(--m3-primary); border-radius: 2px;
-    }
+    .seek-track-area { position: relative; flex: 1; height: 26px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+    .seek-track { position: relative; width: 100%; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.28); transition: height 0.12s ease; }
+    .seek-track-area:hover .seek-track, .seek-track-area.dragging .seek-track { height: 5px; }
+    .seek-buffer { position: absolute; top: 0; left: 0; height: 100%; width: 0%; background: rgba(222, 222, 222, 0.48); border-radius: 2px; }
+    .seek-fill { position: absolute; top: 0; left: 0; height: 100%; width: 0%; background: var(--m3-primary); border-radius: 2px; }
     .seek-thumb {
       position: absolute; top: 50%; left: 0%; transform: translate(-50%, -50%);
-      width: 10px; height: 10px; border-radius: 50%;
-      background: var(--m3-primary); transition: transform 0.12s ease;
-      pointer-events: none;
+      width: 10px; height: 10px; border-radius: 50%; background: var(--m3-primary);
+      transition: transform 0.12s ease; pointer-events: none;
     }
-    .seek-track-area:hover .seek-thumb,
-    .seek-track-area.dragging .seek-thumb { transform: translate(-50%, -50%) scale(1.4); }
-
+    .seek-track-area:hover .seek-thumb, .seek-track-area.dragging .seek-thumb { transform: translate(-50%, -50%) scale(1.4); }
     .seek-preview {
       position: absolute; bottom: 32px; left: 0; transform: translateX(-50%);
       background: rgba(18, 18, 20, 0.92); border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 10px; padding: 4px 10px;
-      font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap;
-      pointer-events: none; display: none;
+      border-radius: 10px; padding: 4px 10px; font-size: 12px; font-weight: 700; color: #fff;
+      white-space: nowrap; pointer-events: none; display: none;
     }
     .seek-track-area.dragging .seek-preview { display: block; }
 
-    /* BOTTOM CONTROL BAR (PlayerControlBar.tsx) */
     .bottom-bar-pill {
-      width: 100%; background: var(--pill-bg);
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      width: 100%; background: var(--pill-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
       border-radius: 28px; overflow-x: auto; scrollbar-width: none;
     }
     .bottom-bar-pill::-webkit-scrollbar { display: none; }
-    .bottom-bar-inner {
-      display: flex; align-items: center; justify-content: space-between;
-      min-width: max-content; width: 100%; gap: 18px; padding: 4px 14px;
-    }
+    .bottom-bar-inner { display: flex; align-items: center; justify-content: space-between; min-width: max-content; width: 100%; gap: 18px; padding: 4px 14px; }
     .ctrl-item {
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
       min-height: 44px; padding: 4px 4px; flex-shrink: 0;
@@ -226,72 +185,48 @@
     .ctrl-item span { font-size: 12px; font-weight: 300; white-space: nowrap; }
     .ctrl-item.active { color: var(--m3-primary); }
 
-    /* AUTO-NEXT OVERLAY (AutoNextOverlay.tsx) */
+    /* AUTO-NEXT */
     .autonext-card {
       position: absolute; right: 18px; bottom: 112px; z-index: 20;
-      background: rgba(20, 20, 20, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      border-radius: 16px; padding: 12px 16px;
-      display: none; flex-direction: column; gap: 10px;
-      backdrop-filter: blur(14px);
+      background: rgba(20, 20, 20, 0.9); border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 16px; padding: 12px 16px; display: none; flex-direction: column; gap: 10px; backdrop-filter: blur(14px);
     }
     .autonext-card.show { display: flex; }
     .autonext-text { font-size: 14px; font-weight: 700; color: rgba(255,255,255,0.95); }
     .autonext-actions { display: flex; gap: 10px; }
-    .autonext-btn {
-      padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 700;
-      background: rgba(255,255,255,0.12); color: #fff;
-    }
+    .autonext-btn { padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.12); color: #fff; }
     .autonext-btn.primary { background: var(--m3-primary); color: var(--m3-on-primary); }
 
-    /* MODALS (SourceMenu / MoreMenu / Subtitles / Episodes / Speed) */
+    /* MODALS */
     .modal-bg {
-      position: fixed; inset: 0; z-index: 50;
-      background: rgba(0,0,0,0.62); backdrop-filter: blur(6px);
+      position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.62); backdrop-filter: blur(6px);
       display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-bg.open { display: flex; }
-
     .menu-sheet {
       width: 100%; max-width: 440px; max-height: 85vh;
       background: #171717; border-radius: 20px; padding: 14px;
-      border: 1px solid rgba(255,255,255,0.08);
-      display: flex; flex-direction: column;
+      border: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column;
     }
     .source-sheet { max-width: 720px; height: min(76vh, 520px); }
-    .sheet-head {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 12px; padding: 0 4px;
-    }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 0 4px; }
     .sheet-title { font-size: 16px; font-weight: 700; color: #fff; }
-    .sheet-close {
-      width: 38px; height: 38px; border-radius: 19px;
-      background: #292929; color: #ddd; display: grid; place-items: center;
-    }
+    .sheet-close { width: 38px; height: 38px; border-radius: 19px; background: #292929; color: #ddd; display: grid; place-items: center; }
     .sheet-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 
     .menu-row {
-      display: flex; align-items: center; gap: 12px;
-      padding: 11px 12px; border-radius: 16px;
-      background: #252525; border: 1px solid #333;
-      text-align: left; width: 100%; transition: background 0.14s ease, border-color 0.14s ease;
+      display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 16px;
+      background: #252525; border: 1px solid #333; text-align: left; width: 100%;
     }
     .menu-row:hover { background: #2d2d2d; }
     .menu-row.selected { border-color: var(--m3-primary); background: #2c2c2c; }
-    .menu-row-icon {
-      width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
-      background: #323232; display: grid; place-items: center; color: #ddd;
-    }
+    .menu-row-icon { width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; background: #323232; display: grid; place-items: center; color: #ddd; }
     .menu-row.selected .menu-row-icon { color: var(--m3-primary); }
     .menu-row-main { flex: 1; min-width: 0; }
     .menu-row-title { font-size: 14px; font-weight: 600; color: #eee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .menu-row-sub { font-size: 12px; color: #aaa; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .menu-row-tag {
-      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px;
-      background: rgba(255,255,255,0.1); color: #fff; flex-shrink: 0;
-    }
+    .menu-row-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,0.1); color: #fff; flex-shrink: 0; }
 
-    /* 2-Column Source Menu (PlayerSourceMenu.tsx) */
     .source-cols { flex: 1; display: flex; min-height: 0; gap: 6px; }
     .source-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .source-col-title { text-align: center; font-size: 16px; font-weight: 800; margin-bottom: 8px; }
@@ -308,28 +243,28 @@
     <video id="videoEl" playsinline autoplay></video>
     <div class="scrim-layer"></div>
 
-    <!-- Tap & Double-Tap Layer -->
     <div class="gesture-layer" id="gestureLayer">
       <div class="gesture-zone" data-side="left"></div>
       <div class="gesture-zone" data-side="right"></div>
     </div>
 
-    <!-- Buffering / Loading Spinner -->
     <div class="buffering-spinner show" id="bufferingOverlay">
       <div class="spinner-ring"></div>
       <div class="spinner-label" id="bufferingText">Extracting stream links...</div>
     </div>
 
-    <!-- Seek / Resize Feedback Toast -->
     <div class="stage-toast" id="stageToast"></div>
 
-    <!-- Unlock Button (visible only when screen locked) -->
-    <button class="unlock-pill" onclick="toggleLock()">
+    <button class="fs-prompt" id="fsPrompt" onclick="manualEnterFullscreen()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      <span>Tap for Fullscreen Landscape</span>
+    </button>
+
+    <button class="unlock-pill no-auto-fs" onclick="toggleLock()">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
       <span>Unlock</span>
     </button>
 
-    <!-- Center Play/Pause & +/-10s -->
     <div class="center-controls" id="centerControls">
       <button class="center-btn controls-interactive" onclick="seekBy(-10)" aria-label="Rewind 10 seconds">
         <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
@@ -342,21 +277,18 @@
       </button>
     </div>
 
-    <!-- Auto-Next Overlay -->
     <div class="autonext-card" id="autoNextCard">
       <div class="autonext-text" id="autoNextText">Next episode in 10s</div>
       <div class="autonext-actions">
         <button class="autonext-btn primary" onclick="playNextEpisode()">Play now</button>
-        <button class="autonext-btn" onclick="cancelAutoNext()">Cancel</button>
+        <button class="autonext-btn no-auto-fs" onclick="cancelAutoNext()">Cancel</button>
       </div>
     </div>
 
-    <!-- Main Top + Bottom Overlay -->
     <div class="controls-overlay">
-      <!-- Top Controls -->
       <div class="top-bar">
         <div class="title-pill controls-interactive">
-          <button class="icon-btn" onclick="goBack()" aria-label="Back">
+          <button class="icon-btn no-auto-fs" onclick="goBack()" aria-label="Back">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
           <div class="title-text-wrap">
@@ -370,16 +302,15 @@
           <button class="top-ctrl-btn" id="sleepTopBtn" onclick="openSleepModal()" title="Sleep timer" aria-label="Sleep timer">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
-          <button class="top-ctrl-btn" onclick="toggleLock()" title="Lock screen" aria-label="Lock screen">
+          <button class="top-ctrl-btn no-auto-fs" onclick="toggleLock()" title="Lock screen" aria-label="Lock screen">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </button>
-          <button class="top-ctrl-btn" onclick="toggleFullscreen()" title="Fullscreen" aria-label="Fullscreen">
+          <button class="top-ctrl-btn no-auto-fs" id="fsTopBtn" onclick="toggleFullscreen()" title="Fullscreen" aria-label="Fullscreen">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
           </button>
         </div>
       </div>
 
-      <!-- Bottom Controls -->
       <div class="bottom-wrap">
         <div class="seekbar-row controls-interactive">
           <div class="time-label" id="timeCurrent">00:00</div>
@@ -400,42 +331,34 @@
               <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
               <span id="muteLabel">Sound</span>
             </button>
-
             <button class="ctrl-item" onclick="openSubModal()">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z"/></svg>
               <span id="subLabel">Subtitles</span>
             </button>
-
             <button class="ctrl-item" onclick="openSpeedModal()">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 14l4-4M3.34 19a10 10 0 1 1 17.32 0"/></svg>
               <span id="speedLabel">1.0x</span>
             </button>
-
             <button class="ctrl-item" id="pipCtrlBtn" onclick="togglePip()">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg>
               <span>PiP</span>
             </button>
-
             <button class="ctrl-item" onclick="openSourceMenu()">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M20 13H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-6c0-.55-.45-1-1-1zM7 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM20 3H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1zM7 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
               <span id="serverLabel">Server</span>
             </button>
-
             <button class="ctrl-item" onclick="cycleResizeMode()">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M19 12h-2v3h-3v2h5v-5zM7 9h3V7H5v5h2V9zm14-6H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16.01H3V4.99h18v14.02z"/></svg>
               <span id="resizeLabel">Fit</span>
             </button>
-
             <button class="ctrl-item" id="episodesCtrlBtn" style="display:none;" onclick="openEpisodesModal()">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3z"/></svg>
               <span>Episodes</span>
             </button>
-
             <button class="ctrl-item" id="nextCtrlBtn" style="display:none;" onclick="playNextEpisode()">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
               <span>Next</span>
             </button>
-
             <button class="ctrl-item" onclick="openMoreMenu()">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
               <span>More</span>
@@ -446,7 +369,7 @@
     </div>
   </div>
 
-  <!-- 2-COLUMN SOURCE & QUALITY MODAL (PlayerSourceMenu.tsx) -->
+  <!-- 2-COLUMN SOURCE & QUALITY MODAL -->
   <div class="modal-bg" id="sourceModal" onclick="if(event.target===this) closeMenu('sourceModal')">
     <div class="menu-sheet source-sheet">
       <div class="sheet-head">
@@ -467,7 +390,7 @@
     </div>
   </div>
 
-  <!-- GENERIC MENU MODAL (Speed / Subtitles / Sleep / Episodes / More) -->
+  <!-- GENERIC MENU MODAL -->
   <div class="modal-bg" id="listModal" onclick="if(event.target===this) closeMenu('listModal')">
     <div class="menu-sheet">
       <div class="sheet-head">
@@ -501,7 +424,6 @@
       triedStreams: new Set(),
       hlsLevels: [],
       selectedLevel: -1,
-      subtitles: [],
       activeSubIdx: 0,
       resizeModes: [
         { fit: 'contain', label: 'Fit' },
@@ -511,10 +433,10 @@
       resizeIdx: 0,
       showRemaining: false,
       locked: false,
+      userExitedFs: false,
       hideTimer: null,
       toastTimer: null,
       sleepTimer: null,
-      sleepEnd: 0,
       autoNextTimer: null,
       autoNextRemaining: 0,
       autoNextCancelled: false,
@@ -538,9 +460,7 @@
     function fmtTime(sec) {
       if (!Number.isFinite(sec) || sec < 0) sec = 0;
       sec = Math.floor(sec);
-      const h = Math.floor(sec / 3600);
-      const m = Math.floor((sec % 3600) / 60);
-      const s = sec % 60;
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
       return h > 0
         ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
         : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
@@ -560,6 +480,70 @@
       el.classList.toggle('show', !!show);
       document.getElementById('playPauseBtn').style.opacity = show ? '0' : '1';
     }
+
+    /* Fullscreen + Landscape Orientation Lock */
+    function isFullscreen() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+    function updateFullscreenUI() {
+      const fs = isFullscreen();
+      document.getElementById('fsTopBtn').classList.toggle('active', fs);
+      document.getElementById('fsPrompt').classList.toggle('show', !fs && !state.userExitedFs && !state.locked);
+    }
+    async function enterFullscreenLandscape() {
+      try {
+        if (!isFullscreen()) {
+          if (stage.requestFullscreen) await stage.requestFullscreen();
+          else if (stage.webkitRequestFullscreen) await stage.webkitRequestFullscreen();
+          else if (video.webkitEnterFullscreen) { video.webkitEnterFullscreen(); return true; }
+        }
+        if (screen.orientation?.lock) {
+          await screen.orientation.lock('landscape').catch(() => {});
+        }
+        updateFullscreenUI();
+        return true;
+      } catch {
+        updateFullscreenUI();
+        return false;
+      }
+    }
+    async function exitFullscreenAndUnlock() {
+      try { screen.orientation?.unlock?.(); } catch {}
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (document.webkitFullscreenElement) await document.webkitExitFullscreen();
+      } catch {}
+      updateFullscreenUI();
+    }
+    function manualEnterFullscreen() {
+      state.userExitedFs = false;
+      enterFullscreenLandscape();
+      resetHideTimer();
+    }
+    function toggleFullscreen() {
+      if (isFullscreen()) {
+        state.userExitedFs = true;
+        exitFullscreenAndUnlock();
+      } else {
+        state.userExitedFs = false;
+        enterFullscreenLandscape();
+      }
+      resetHideTimer();
+    }
+    document.addEventListener('fullscreenchange', () => {
+      if (!isFullscreen()) {
+        try { screen.orientation?.unlock?.(); } catch {}
+      }
+      updateFullscreenUI();
+    });
+    document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+
+    // First user tap anywhere on player (except Back/Lock/Close) enters Fullscreen + Landscape automatically
+    stage.addEventListener('click', e => {
+      if (state.userExitedFs || isFullscreen() || state.locked) return;
+      if (e.target.closest('.no-auto-fs, .modal-bg')) return;
+      enterFullscreenLandscape();
+    }, { capture: true });
 
     /* Controls Visibility & Double-Tap Gestures */
     function resetHideTimer() {
@@ -605,6 +589,7 @@
     function toggleLock() {
       state.locked = !state.locked;
       stage.classList.toggle('locked', state.locked);
+      updateFullscreenUI();
       if (!state.locked) showControls();
     }
 
@@ -646,7 +631,6 @@
       }
     }
 
-    /* Interactive Seekbar Dragging */
     const seekArea = document.getElementById('seekTrackArea');
     let seekOrigin = 0;
     function updateSeekDrag(clientX) {
@@ -675,9 +659,7 @@
       updateSeekDrag(e.clientX);
       clearTimeout(state.hideTimer);
     });
-    seekArea.addEventListener('pointermove', e => {
-      if (state.isDraggingSeek) updateSeekDrag(e.clientX);
-    });
+    seekArea.addEventListener('pointermove', e => { if (state.isDraggingSeek) updateSeekDrag(e.clientX); });
     const endSeekDrag = e => {
       if (!state.isDraggingSeek) return;
       const target = updateSeekDrag(e.clientX);
@@ -689,22 +671,10 @@
     seekArea.addEventListener('pointerup', endSeekDrag);
     seekArea.addEventListener('pointercancel', endSeekDrag);
 
-    /* Top & Bottom Actions */
-    function goBack() {
-      if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+    async function goBack() {
+      await exitFullscreenAndUnlock();
       if (history.length > 1 && document.referrer.includes(location.host)) history.back();
       else location.href = state.backUrl || '/';
-    }
-
-    function toggleFullscreen() {
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      } else if (stage.requestFullscreen) {
-        stage.requestFullscreen().catch(() => video.webkitEnterFullscreen?.());
-      } else {
-        video.webkitEnterFullscreen?.();
-      }
-      resetHideTimer();
     }
 
     function toggleMute() {
@@ -731,7 +701,6 @@
       resetHideTimer();
     }
 
-    /* Modals */
     function closeMenu(id) { document.getElementById(id).classList.remove('open'); resetHideTimer(); }
 
     function openSourceMenu() {
@@ -796,10 +765,7 @@
         </button>
       `).join(''));
     }
-    function setSpeed(sp) {
-      video.playbackRate = sp;
-      document.getElementById('speedLabel').textContent = `${sp}x`;
-    }
+    function setSpeed(sp) { video.playbackRate = sp; document.getElementById('speedLabel').textContent = `${sp}x`; }
 
     function openSubModal() {
       const tracks = Array.from(video.textTracks || []);
@@ -841,9 +807,7 @@
       if (minutes > 0) {
         state.sleepTimer = setTimeout(() => { video.pause(); showToast('Sleep timer paused playback'); document.getElementById('sleepTopBtn').classList.remove('active'); }, minutes * 60000);
         showToast(`Sleep timer: ${minutes}m`);
-      } else {
-        showToast('Sleep timer off');
-      }
+      } else showToast('Sleep timer off');
     }
 
     function openEpisodesModal() {
@@ -877,33 +841,24 @@
       `);
     }
 
-    /* Auto-Next Countdown */
     function startAutoNext() {
       if (state.autoNextCancelled || state.queueIdx < 0 || state.queueIdx >= state.queue.length - 1) return;
       if (state.autoNextTimer) return;
       state.autoNextRemaining = 8;
-      const card = document.getElementById('autoNextCard');
-      const txt = document.getElementById('autoNextText');
+      const card = document.getElementById('autoNextCard'), txt = document.getElementById('autoNextText');
       txt.textContent = `Next episode in ${state.autoNextRemaining}s`;
       card.classList.add('show');
       state.autoNextTimer = setInterval(() => {
         state.autoNextRemaining -= 1;
-        if (state.autoNextRemaining <= 0) {
-          cancelAutoNext();
-          playNextEpisode();
-        } else {
-          txt.textContent = `Next episode in ${state.autoNextRemaining}s`;
-        }
+        if (state.autoNextRemaining <= 0) { cancelAutoNext(); playNextEpisode(); }
+        else txt.textContent = `Next episode in ${state.autoNextRemaining}s`;
       }, 1000);
     }
     function cancelAutoNext() {
-      clearInterval(state.autoNextTimer);
-      state.autoNextTimer = null;
-      state.autoNextCancelled = true;
+      clearInterval(state.autoNextTimer); state.autoNextTimer = null; state.autoNextCancelled = true;
       document.getElementById('autoNextCard').classList.remove('show');
     }
 
-    /* Queue & Stream Loading */
     function updateQueueButtons() {
       const hasQueue = state.queue.length > 1 && state.queueIdx >= 0;
       document.getElementById('episodesCtrlBtn').style.display = hasQueue ? 'inline-flex' : 'none';
@@ -914,16 +869,9 @@
       if (!entry) return;
       cancelAutoNext();
       state.autoNextCancelled = false;
-      state.queueIdx = idx;
-      state.provider = entry.provider;
-      state.link = entry.link;
-      state.type = entry.type;
-      state.title = entry.title;
-      state.sub = entry.sub || '';
-      const params = new URLSearchParams({
-        provider: state.provider, link: state.link, type: state.type,
-        title: state.title, sub: state.sub, idx: String(idx),
-      });
+      state.queueIdx = idx; state.provider = entry.provider; state.link = entry.link;
+      state.type = entry.type; state.title = entry.title; state.sub = entry.sub || '';
+      const params = new URLSearchParams({ provider: state.provider, link: state.link, type: state.type, title: state.title, sub: state.sub, idx: String(idx) });
       history.replaceState(null, '', `/player.html?${params.toString()}`);
       loadCurrentStream();
     }
@@ -1060,6 +1008,7 @@
         if (savedTime > 5 && savedTime < (video.duration || Infinity) - 5) video.currentTime = savedTime;
         const p = video.play();
         if (p && p.catch) p.catch(() => { setBuffering(false); showControls(); });
+        if (!state.userExitedFs) enterFullscreenLandscape();
       };
 
       setBuffering(true, `Loading ${s.server || 'stream'}...`);
@@ -1091,7 +1040,6 @@
       attachSubtitles(s.subtitles || [], s.headers || {});
     }
 
-    /* Video Events */
     const playSvg = '<path d="M8 5v14l11-7z"/>';
     const pauseSvg = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
 
@@ -1127,7 +1075,7 @@
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         ['sourceModal', 'listModal'].forEach(id => closeMenu(id));
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        if (isFullscreen()) { state.userExitedFs = true; exitFullscreenAndUnlock(); }
       } else if (e.key === ' ' || e.key.toLowerCase() === 'k') { e.preventDefault(); togglePlayPause(); }
       else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'j') seekBy(-10);
       else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'l') seekBy(10);
@@ -1136,6 +1084,8 @@
     });
 
     applySavedSeed();
+    updateFullscreenUI();
+    enterFullscreenLandscape();
     loadCurrentStream();
   </script>
 </body>
