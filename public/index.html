@@ -778,41 +778,93 @@
       if (!row) return;
       state.scrollTitle = row.title;
       state.scrollFilter = row.filter;
-      state.scrollQuery = '';
-      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-      document.getElementById('view-scroll').classList.add('active');
-      document.getElementById('scrollTitle').textContent = state.scrollTitle;
+      state.scrollQuery = "";
+      state.scrollLoading = false;
+      state.scrollReqId = (state.scrollReqId || 0) + 1;
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-scroll").classList.add("active");
+      document.getElementById("scrollTitle").textContent = state.scrollTitle;
+      window.scrollTo({ top: 0, behavior: "instant" });
       loadScrollPosts(true);
     }
+
     async function loadScrollPosts(reset = true) {
       if (state.scrollLoading) return;
       if (reset) {
-        state.scrollPage = 1; state.scrollPosts = []; state.scrollSeen.clear(); state.scrollHasMore = true;
-        document.getElementById('scrollGrid').innerHTML = Array.from({ length: 12 }, () => `<div class="poster-card"><div class="skel-box" style="width:100%;aspect-ratio:2/3;"></div></div>`).join('');
-      } else if (!state.scrollHasMore) return;
+        state.scrollPage = 1;
+        state.scrollPosts = [];
+        state.scrollSeen.clear();
+        state.scrollHasMore = true;
+        document.getElementById("scrollGrid").innerHTML = Array.from({ length: 12 }, () => `<div class="poster-card"><div class="skel-box" style="width:100%;aspect-ratio:2/3;"></div></div>`).join("");
+      } else if (!state.scrollHasMore) {
+        return;
+      }
+
+      const reqId = state.scrollReqId || 0;
       state.scrollLoading = true;
-      const st = document.getElementById('scrollStatus');
-      st.style.display = 'flex'; st.style.justifyContent = 'center'; st.innerHTML = '<div class="spinner"></div>';
+      const st = document.getElementById("scrollStatus");
+      st.style.display = "flex";
+      st.style.justifyContent = "center";
+      st.innerHTML = `<div class="spinner"></div>`;
+
       try {
-        const qParam = state.scrollQuery ? `&q=${encodeURIComponent(state.scrollQuery)}` : '';
+        const qParam = state.scrollQuery ? `&q=${encodeURIComponent(state.scrollQuery)}` : "";
         const data = await api(`/api/posts?provider=${encodeURIComponent(state.provider)}&filter=${encodeURIComponent(state.scrollFilter)}&page=${state.scrollPage}${qParam}`);
+        if (reqId !== (state.scrollReqId || 0)) return;
+
         const raw = (data.posts || []).map(p => ({ ...p, provider: p.provider || state.provider }));
         const fresh = raw.filter(p => p.link && !state.scrollSeen.has(p.link));
         fresh.forEach(p => state.scrollSeen.add(p.link));
-        if (!fresh.length || raw.length < 4) state.scrollHasMore = false;
-        state.scrollPosts = reset ? fresh : [...state.scrollPosts, ...fresh];
-        document.getElementById('scrollGrid').innerHTML = state.scrollPosts.map(p => cardHtml(p)).join('');
-        st.style.display = state.scrollPosts.length ? 'none' : 'block';
-        if (!state.scrollPosts.length) st.textContent = 'No titles found.';
+        if (!fresh.length) state.scrollHasMore = false;
+
+        const grid = document.getElementById("scrollGrid");
+        if (reset) {
+          state.scrollPosts = fresh;
+          grid.innerHTML = fresh.map(p => cardHtml(p)).join("");
+        } else {
+          state.scrollPosts = [...state.scrollPosts, ...fresh];
+          if (fresh.length) grid.insertAdjacentHTML("beforeend", fresh.map(p => cardHtml(p)).join(""));
+        }
+
+        if (!state.scrollPosts.length) {
+          st.style.display = "block";
+          st.textContent = "No titles found.";
+        } else if (!state.scrollHasMore) {
+          st.style.display = "block";
+          st.textContent = "End of catalog";
+        } else {
+          st.style.display = "flex";
+          st.innerHTML = `<button class="btn-tonal" onclick="state.scrollPage += 1; loadScrollPosts(false)">Load more</button>`;
+        }
       } catch (e) {
-        st.style.display = 'block'; st.textContent = `Error: ${e.message}`; state.scrollHasMore = false;
-      } finally { state.scrollLoading = false; }
-    }
-    new IntersectionObserver(entries => {
-      if (entries[0].isIntersecting && document.getElementById('view-scroll').classList.contains('active') && state.scrollHasMore && !state.scrollLoading) {
-        state.scrollPage += 1; loadScrollPosts(false);
+        if (reqId !== (state.scrollReqId || 0)) return;
+        st.style.display = "block";
+        st.textContent = `Error: ${e.message}`;
+        state.scrollHasMore = false;
+      } finally {
+        if (reqId === (state.scrollReqId || 0)) {
+          state.scrollLoading = false;
+          requestAnimationFrame(() => setTimeout(checkScrollNearBottom, 80));
+        }
       }
-    }, { rootMargin: '400px' }).observe(document.getElementById('scrollSentinel'));
+    }
+
+    function checkScrollNearBottom() {
+      if (!document.getElementById("view-scroll").classList.contains("active")) return;
+      if (!state.scrollHasMore || state.scrollLoading || !state.scrollPosts.length) return;
+      const sentinel = document.getElementById("scrollSentinel");
+      if (!sentinel) return;
+      if (sentinel.getBoundingClientRect().top <= window.innerHeight + 500) {
+        state.scrollPage += 1;
+        loadScrollPosts(false);
+      }
+    }
+
+    new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting) checkScrollNearBottom();
+    }, { rootMargin: "500px" }).observe(document.getElementById("scrollSentinel"));
+    window.addEventListener("scroll", checkScrollNearBottom, { passive: true });
+    window.addEventListener("resize", checkScrollNearBottom, { passive: true });
 
     const TAB_ORDER = ['home', 'search', 'library', 'settings'];
     function switchTab(tab) {
