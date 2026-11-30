@@ -7,7 +7,9 @@ const path = require('path');
 const vm = require('vm');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+app.set('trust proxy', 1);
+
+const PORT = Number(process.env.PORT) || 3000;
 const DEFAULT_SOURCE =
   process.env.PROVIDER_SOURCE ||
   'https://github.com/vegatv0127/vegatv-providers';
@@ -146,6 +148,10 @@ async function loadModule(baseRawUrl, provider, file) {
   const code = await fetchCached(url, 'text');
   return runProviderCode(code, `${provider}/${file}.js`);
 }
+
+app.get('/health', (_, res) => {
+  res.status(200).json({ ok: true });
+});
 
 app.get('/api/providers', async (req, res) => {
   try {
@@ -454,6 +460,10 @@ app.get('*', (_, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.listen(PORT, () => {
-  console.log(`Denzkie TV Web running at http://localhost:${PORT}`);
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Denzkie TV Web running on http://0.0.0.0:${PORT}`);
+});
+
+process.on('SIGTERM', () => {
+  server.close(() => process.exit(0));
 });
