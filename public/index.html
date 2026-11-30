@@ -527,8 +527,23 @@
       try {
         const data = await api('/api/providers');
         state.providers = data.providers || [];
-        if (!state.provider || !state.providers.some(p => p.value === state.provider)) {
-          state.provider = state.providers[0]?.value || '';
+        const defProv =
+          state.providers.find(p => {
+            const v = String(p.value || "").toLowerCase();
+            const n = String(p.display_name || "").toLowerCase();
+            return (v.includes("moviebox") && v.includes("web")) || (n.includes("moviebox") && n.includes("web"));
+          }) ||
+          state.providers.find(p =>
+            String(p.value || "").toLowerCase().includes("moviebox") ||
+            String(p.display_name || "").toLowerCase().includes("moviebox")
+          ) ||
+          state.providers[0];
+        if (!localStorage.getItem("denzkie_default_mbw") && defProv) {
+          state.provider = defProv.value;
+          localStorage.setItem("denzkie_provider", state.provider);
+          localStorage.setItem("denzkie_default_mbw", "1");
+        } else if (!state.provider || !state.providers.some(p => p.value === state.provider)) {
+          state.provider = defProv?.value || "";
         }
         renderDrawer();
         updateProviderMeta();
