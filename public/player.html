@@ -956,7 +956,12 @@
           if (cues.length) state.parsedSubs.push({ label: sub.title || sub.language || `Sub ${i+1}`, language: sub.language || 'en', cues });
         } catch {}
       }
-      if (state.parsedSubs.length > 0) selectSubtitle(0);
+      const engIdx = state.parsedSubs.findIndex(sub => {
+        const lang = String(sub.language || "").trim().toLowerCase();
+        const label = String(sub.label || "").trim().toLowerCase();
+        return /^en([-_]|$)|^eng$/i.test(lang) || /english|eng/i.test(lang) || /english|eng/i.test(label);
+      });
+      selectSubtitle(engIdx !== -1 ? engIdx : -1);
     }
 
     function selectStream(idx, opts = {}) {
