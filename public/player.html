@@ -62,6 +62,31 @@
     .osd-bar-bg { width: 100%; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.2); overflow: hidden; }
     .osd-bar-fill { height: 100%; width: 50%; background: var(--m3-primary); border-radius: 3px; }
 
+    .seek-hud {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      z-index: 23; display: none; flex-direction: column; align-items: center; gap: 4px;
+      padding: 12px 18px; border-radius: 22px;
+      background: rgba(15, 15, 18, 0.74); border: 1px solid rgba(255,255,255,0.14);
+      backdrop-filter: blur(10px); pointer-events: none;
+    }
+    .seek-hud.left { left: 10%; }
+    .seek-hud.right { right: 10%; }
+    .seek-hud.show { display: flex; }
+    .seek-chevrons { display: flex; align-items: center; gap: 2px; font-size: 24px; font-weight: 900; line-height: 1; color: var(--m3-primary); }
+    .seek-hud.right .seek-chevrons span { animation: seekRight 0.55s infinite; opacity: 0.25; }
+    .seek-hud.right .seek-chevrons span:nth-child(1) { animation-delay: 0s; }
+    .seek-hud.right .seek-chevrons span:nth-child(2) { animation-delay: 0.1s; }
+    .seek-hud.right .seek-chevrons span:nth-child(3) { animation-delay: 0.2s; }
+    .seek-hud.right .seek-chevrons span:nth-child(4) { animation-delay: 0.3s; }
+    .seek-hud.left .seek-chevrons span { animation: seekLeft 0.55s infinite; opacity: 0.25; }
+    .seek-hud.left .seek-chevrons span:nth-child(4) { animation-delay: 0s; }
+    .seek-hud.left .seek-chevrons span:nth-child(3) { animation-delay: 0.1s; }
+    .seek-hud.left .seek-chevrons span:nth-child(2) { animation-delay: 0.2s; }
+    .seek-hud.left .seek-chevrons span:nth-child(1) { animation-delay: 0.3s; }
+    .seek-hud-val { font-size: 14px; font-weight: 800; color: #fff; }
+    @keyframes seekRight { 0% { opacity: 0.2; transform: translateX(-4px); } 50% { opacity: 1; transform: translateX(3px); } 100% { opacity: 0.2; transform: translateX(7px); } }
+    @keyframes seekLeft { 0% { opacity: 0.2; transform: translateX(4px); } 50% { opacity: 1; transform: translateX(-3px); } 100% { opacity: 0.2; transform: translateX(-7px); } }
+
     .stage-toast {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       z-index: 18; padding: 10px 18px; border-radius: 20px;
@@ -250,6 +275,14 @@
     </div>
 
     <div class="stage-toast" id="stageToast"></div>
+    <div class="seek-hud left" id="seekHudLeft">
+      <div class="seek-chevrons"><span>&lsaquo;</span><span>&lsaquo;</span><span>&lsaquo;</span><span>&lsaquo;</span></div>
+      <div class="seek-hud-val" id="seekHudLeftVal">-10s</div>
+    </div>
+    <div class="seek-hud right" id="seekHudRight">
+      <div class="seek-chevrons"><span>&rsaquo;</span><span>&rsaquo;</span><span>&rsaquo;</span><span>&rsaquo;</span></div>
+      <div class="seek-hud-val" id="seekHudRightVal">+10s</div>
+    </div>
 
     <button class="fs-prompt" id="fsPrompt" onclick="manualEnterFullscreen()">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
@@ -262,13 +295,13 @@
     </button>
 
     <div class="center-controls" id="centerControls">
-      <button class="center-btn controls-interactive" onclick="seekBy(-10)" aria-label="Rewind 10s">
+      <button class="center-btn controls-interactive" onclick="triggerCumulativeSeek(-1)" aria-label="Rewind 10s">
         <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
       </button>
       <button class="center-btn play-main controls-interactive" id="playPauseBtn" onclick="togglePlayPause()" aria-label="Play/Pause">
         <svg id="playPauseIcon" width="64" height="64" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
       </button>
-      <button class="center-btn controls-interactive" onclick="seekBy(10)" aria-label="Forward 10s">
+      <button class="center-btn controls-interactive" onclick="triggerCumulativeSeek(1)" aria-label="Forward 10s">
         <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M11.5 8c2.65 0 5.05.99 6.9 2.6L22 7v9h-9l3.62-3.62c-1.39-1.16-3.16-1.88-5.12-1.88-3.54 0-6.55 2.31-7.6 5.5L1.53 15.22C2.92 11.03 6.85 8 11.5 8z"/></svg>
       </button>
     </div>
@@ -556,21 +589,42 @@
       else showControls();
     }
 
-    const gestureLayer = document.getElementById('gestureLayer');
-    let gState = null, lastTapTime = 0, lastTapSide = '', tapTimer = null;
-    gestureLayer.addEventListener('pointerdown', e => {
+    const seekAccum = { dir: 0, total: 0, timer: null };
+    function triggerCumulativeSeek(dir) {
+      if (seekAccum.dir === dir && seekAccum.timer) seekAccum.total += dir * 10;
+      else { seekAccum.dir = dir; seekAccum.total = dir * 10; }
+      seekBy(dir * 10);
+      const leftHud = document.getElementById("seekHudLeft");
+      const rightHud = document.getElementById("seekHudRight");
+      leftHud.classList.toggle("show", dir < 0);
+      rightHud.classList.toggle("show", dir > 0);
+      if (dir < 0) document.getElementById("seekHudLeftVal").textContent = `${seekAccum.total}s`;
+      else document.getElementById("seekHudRightVal").textContent = `+${seekAccum.total}s`;
+      clearTimeout(seekAccum.timer);
+      seekAccum.timer = setTimeout(() => {
+        leftHud.classList.remove("show");
+        rightHud.classList.remove("show");
+        seekAccum.dir = 0;
+        seekAccum.total = 0;
+        seekAccum.timer = null;
+      }, 950);
+    }
+
+    const gestureLayer = document.getElementById("gestureLayer");
+    let gState = null, lastTapTime = 0, lastTapSide = "", tapTimer = null, seekChainUntil = 0, seekChainSide = "";
+    gestureLayer.addEventListener("pointerdown", e => {
       if (state.locked) return;
-      const side = e.target.dataset.side || (e.clientX < stage.clientWidth / 2 ? 'left' : 'right');
+      const side = e.target.dataset.side || (e.clientX < stage.clientWidth / 2 ? "left" : "right");
       gState = { id: e.pointerId, side, startX: e.clientX, startY: e.clientY, startVol: state.volumePct, startBright: state.brightness, swiping: false };
       gestureLayer.setPointerCapture(e.pointerId);
     });
-    gestureLayer.addEventListener('pointermove', e => {
+    gestureLayer.addEventListener("pointermove", e => {
       if (!gState || gState.id !== e.pointerId || state.locked) return;
       const dx = e.clientX - gState.startX, dy = e.clientY - gState.startY;
       if (!gState.swiping && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) gState.swiping = true;
       if (!gState.swiping) return;
       const ratio = -dy / Math.max(180, stage.clientHeight * 0.55);
-      if (gState.side === 'left') applyBrightness(gState.startBright + ratio * 1.35, true);
+      if (gState.side === "left") applyBrightness(gState.startBright + ratio * 1.35, true);
       else applyVolume(gState.startVol + ratio * 300, true);
     });
     const endGesture = e => {
@@ -579,17 +633,23 @@
       gState = null;
       if (wasSwipe) return;
       const now = Date.now();
+      if (now < seekChainUntil && seekChainSide === side) {
+        clearTimeout(tapTimer);
+        seekChainUntil = now + 950;
+        triggerCumulativeSeek(side === "left" ? -1 : 1);
+        return;
+      }
       if (now - lastTapTime < 280 && lastTapSide === side) {
         clearTimeout(tapTimer); lastTapTime = 0;
-        const delta = side === 'left' ? -10 : 10;
-        seekBy(delta); showToast(delta > 0 ? '+10s' : '-10s');
+        seekChainUntil = now + 950; seekChainSide = side;
+        triggerCumulativeSeek(side === "left" ? -1 : 1);
       } else {
         lastTapTime = now; lastTapSide = side;
         clearTimeout(tapTimer); tapTimer = setTimeout(() => toggleControls(), 240);
       }
     };
-    gestureLayer.addEventListener('pointerup', endGesture);
-    gestureLayer.addEventListener('pointercancel', endGesture);
+    gestureLayer.addEventListener("pointerup", endGesture);
+    gestureLayer.addEventListener("pointercancel", endGesture);
 
     function toggleLock() { state.locked = !state.locked; stage.classList.toggle('locked', state.locked); updateFullscreenUI(); if (!state.locked) showControls(); }
     function togglePlayPause() { video.paused ? video.play().catch(() => {}) : video.pause(); showControls(); }
@@ -932,7 +992,13 @@
           if (st === 'mp4' || sl.includes('.mp4')) return 4;
           return 5;
         };
-        state.streams = (streams || []).slice().sort((a, b) => rank(a) - rank(b));
+        const qPref = s => {
+          const q = `${s.quality || ""} ${s.server || ""}`.toLowerCase();
+          if (q.includes("720")) return 0;
+          if (q.includes("480")) return 1;
+          return 2;
+        };
+        state.streams = (streams || []).slice().sort((a, b) => rank(a) - rank(b) || qPref(a) - qPref(b));
         if (!state.streams.length) { setBuffering(false); document.getElementById('playerStatus').textContent = 'No streams returned'; return; }
         selectStream(0);
       } catch (e) { setBuffering(false); document.getElementById('playerStatus').textContent = `Error: ${e.message}`; }
@@ -1010,7 +1076,30 @@
           if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !rec) { rec = true; state.hls.recoverMediaError(); return; }
           handleFail(d.details || d.type);
         });
-        state.hls.on(Hls.Events.MANIFEST_PARSED, (_, d) => { state.hlsLevels = d.levels || []; startPlayback(); });
+        function pickDefaultHlsLevel(levels) {
+          if (!Array.isArray(levels) || levels.length <= 1) return -1;
+          const i720 = levels.findIndex(l => l.height === 720);
+          if (i720 !== -1) return i720;
+          const i480 = levels.findIndex(l => l.height === 480);
+          if (i480 !== -1) return i480;
+          let bestIdx = -1, bestDiff = Infinity;
+          levels.forEach((l, i) => {
+            if (l.height && l.height >= 400 && l.height <= 760) {
+              const d = Math.abs(l.height - 720);
+              if (d < bestDiff) { bestDiff = d; bestIdx = i; }
+            }
+          });
+          return bestIdx;
+        }
+        state.hls.on(Hls.Events.MANIFEST_PARSED, (_, d) => {
+          state.hlsLevels = d.levels || [];
+          const defLvl = pickDefaultHlsLevel(state.hlsLevels);
+          if (defLvl !== -1) {
+            state.selectedLevel = defLvl;
+            state.hls.currentLevel = defLvl;
+          }
+          startPlayback();
+        });
       } else {
         video.onerror = () => handleFail(({1:'Aborted',2:'Network error',3:'Decode error',4:'Format/CORS error'})[video.error?.code] || 'Media error');
         video.onloadedmetadata = startPlayback;
@@ -1039,8 +1128,8 @@
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') { ['sourceModal','listModal'].forEach(closeMenu); if (isFullscreen()) { state.userExitedFs = true; exitFullscreenAndUnlock(); } }
       else if (e.key === ' ' || e.key.toLowerCase() === 'k') { e.preventDefault(); togglePlayPause(); }
-      else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'j') seekBy(-10);
-      else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'l') seekBy(10);
+      else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'j') triggerCumulativeSeek(-1);
+      else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'l') triggerCumulativeSeek(1);
       else if (e.key.toLowerCase() === 'm') toggleMute();
       else if (e.key.toLowerCase() === 'f') toggleFullscreen();
     });
