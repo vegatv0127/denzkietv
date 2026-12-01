@@ -17,6 +17,7 @@
       --m3-on-surface: #F5F0EF;
       --m3-on-surface-variant: #D4CBC9;
       --m3-error: #F2B8B5;
+      --glass-border: rgba(255, 255, 255, 0.09);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -28,7 +29,7 @@
     button, a { font: inherit; color: inherit; }
     button { cursor: pointer; border: none; background: none; }
 
-    .info-page { max-width: 960px; margin: 0 auto; min-height: 100vh; padding-bottom: 56px; }
+    .info-page { max-width: 960px; margin: 0 auto; min-height: 100vh; padding-bottom: 112px; }
     .info-hero { position: relative; height: 340px; overflow: hidden; width: 100%; background: var(--m3-surface-low); }
     .info-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .info-backdrop.poster-blur { filter: blur(18px); transform: scale(1.08); opacity: 0.75; }
@@ -143,12 +144,61 @@
     .status { text-align: center; padding: 48px 16px; color: var(--m3-on-surface-variant); }
     .spinner { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,0.16); border-top-color: var(--m3-primary); animation: spin 0.75s linear infinite; margin: 0 auto 12px; }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* FLOATING GLASS TAB BAR (same as index.html) */
+    .glass-bar-overlay {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+      display: flex; justify-content: center; pointer-events: none;
+    }
+    .glass-bar {
+      pointer-events: auto; position: relative; display: flex; align-items: center;
+      width: min(304px, calc(100vw - 32px)); height: 64px; padding: 5px; border-radius: 32px;
+      background: linear-gradient(180deg, rgba(44, 44, 48, 0.56), rgba(22, 22, 26, 0.72));
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border); box-shadow: 0 8px 28px rgba(0,0,0,0.52);
+    }
+    .glass-lens {
+      position: absolute; top: 5px; bottom: 5px; left: 5px;
+      width: calc((100% - 10px) / 4); border-radius: 27px;
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.1);
+      pointer-events: none;
+    }
+    .glass-tab {
+      position: relative; z-index: 2; flex: 1; height: 100%; border-radius: 27px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      color: rgba(255,255,255,0.56); font-size: 11px; font-weight: 500;
+      text-decoration: none; transition: color 0.18s ease;
+    }
+    .glass-tab.active, .glass-tab:hover, .glass-tab:active { color: #FFFFFF; font-weight: 600; }
   </style>
 </head>
 <body>
   <main class="info-page" id="detailRoot">
     <div class="status" style="padding-top:120px;"><div class="spinner"></div>Loading details...</div>
   </main>
+
+  <nav class="glass-bar-overlay" aria-label="Main navigation">
+    <div class="glass-bar">
+      <div class="glass-lens"></div>
+      <a class="glass-tab active" href="/?tab=home">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Home</span>
+      </a>
+      <a class="glass-tab" href="/?tab=search">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span>Search</span>
+      </a>
+      <a class="glass-tab" href="/?tab=library">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+        <span>Library</span>
+      </a>
+      <a class="glass-tab" href="/?tab=settings">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </a>
+    </div>
+  </nav>
 
   <script>
     const DEFAULT_SOURCE = 'https://github.com/vegatv0127/vegatv-providers';
