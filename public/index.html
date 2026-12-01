@@ -250,6 +250,29 @@
     .search-overlay { position: fixed; inset: 0; z-index: 75; background: var(--m3-background); display: none; flex-direction: column; }
     .search-overlay.open { display: flex; }
     .search-overlay-top { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
+    .suggestions-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .suggestions-list:empty { display: none; }
+    .suggestion-row {
+      display: flex; align-items: center; gap: 12px; width: 100%;
+      padding: 12px 16px; border-radius: 20px; cursor: pointer;
+      background: var(--m3-surface-low); color: var(--m3-on-surface);
+      text-align: left; transition: background 0.14s ease;
+    }
+    .suggestion-row:hover, .suggestion-row:active { background: var(--m3-surface-high); }
+    .suggestion-icon { color: var(--m3-on-surface-variant); flex-shrink: 0; display: grid; place-items: center; }
+    .suggestion-title { flex: 1; min-width: 0; font-size: 0.96rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .suggestion-year { font-size: 0.78rem; color: var(--m3-on-surface-variant); margin-left: 6px; }
+    .suggestion-fill {
+      width: 34px; height: 34px; border-radius: 17px; flex-shrink: 0;
+      display: grid; place-items: center; color: var(--m3-on-surface-variant);
+    }
+    .suggestion-fill:hover { background: var(--m3-surface-highest); color: #fff; }
+    .search-clear-btn {
+      width: 28px; height: 28px; border-radius: 14px; display: none; place-items: center;
+      color: var(--m3-on-surface-variant); flex-shrink: 0;
+    }
+    .search-clear-btn.show { display: grid; }
+
     .search-overlay-body { flex: 1; overflow-y: auto; padding: 8px 18px 28px; }
 
     .status { text-align: center; padding: 48px 16px; color: var(--m3-on-surface-variant); }
@@ -304,13 +327,15 @@
 
     <section class="view" id="view-search">
       <div class="page-header">
-        <form class="search-bar-box" onsubmit="submitTabSearch(event)">
+        <form class="search-bar-box" action="javascript:void(0)" onsubmit="submitTabSearch(event)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--m3-on-surface-variant)" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="tabSearchInput" placeholder="Search movies & shows..." />
+          <input id="tabSearchInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search movies & shows..." oninput="onSearchType('tab')" />
+          <button type="button" class="search-clear-btn" id="tabClearBtn" onclick="clearSearchBox('tab')" aria-label="Clear">✕</button>
           <button type="submit" class="btn-tonal" style="border-radius:18px; padding:6px 14px;">Search</button>
         </form>
       </div>
       <div class="grid-wrap">
+        <div class="suggestions-list" id="tabSuggestions"></div>
         <div class="poster-grid" id="searchGrid"></div>
         <div class="status" id="searchStatus">Search in the current provider above.</div>
       </div>
@@ -395,12 +420,14 @@
       <button class="hero-icon-btn" style="width:44px;height:44px;" onclick="closeHeroSearch()" aria-label="Close search">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <form class="search-bar-box" onsubmit="submitOverlaySearch(event)">
-        <input id="overlaySearchInput" placeholder="Search in provider..." />
+      <form class="search-bar-box" action="javascript:void(0)" onsubmit="submitOverlaySearch(event)">
+        <input id="overlaySearchInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search in provider..." oninput="onSearchType('overlay')" />
+        <button type="button" class="search-clear-btn" id="overlayClearBtn" onclick="clearSearchBox('overlay')" aria-label="Clear">✕</button>
         <button type="submit" class="btn-tonal" style="border-radius:18px; padding:6px 14px;">Go</button>
       </form>
     </div>
     <div class="search-overlay-body">
+      <div class="suggestions-list" id="overlaySuggestions"></div>
       <div class="poster-grid" id="overlaySearchGrid"></div>
       <div class="status" id="overlaySearchStatus" style="display:none;"></div>
     </div>
@@ -887,23 +914,118 @@
       document.getElementById('libraryEmpty').style.display = list.length ? 'none' : 'block';
     }
 
-    function openHeroSearch() { document.getElementById('heroSearchOverlay').classList.add('open'); setTimeout(() => document.getElementById('overlaySearchInput').focus(), 80); }
-    function closeHeroSearch() { document.getElementById('heroSearchOverlay').classList.remove('open'); }
+    const suggestState = { tab: { timer: null, ac: null }, overlay: { timer: null, ac: null } };
+
+    function hideKeyboard(inputEl) {
+      if (inputEl) inputEl.blur();
+      if (document.activeElement && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
+      }
+    }
+
+    function openHeroSearch() {
+      document.getElementById("heroSearchOverlay").classList.add("open");
+      setTimeout(() => document.getElementById("overlaySearchInput").focus(), 80);
+    }
+    function closeHeroSearch() {
+      hideKeyboard(document.getElementById("overlaySearchInput"));
+      document.getElementById("heroSearchOverlay").classList.remove("open");
+    }
+
+    function clearSearchBox(mode) {
+      const isOv = mode === "overlay";
+      const input = document.getElementById(isOv ? "overlaySearchInput" : "tabSearchInput");
+      const sugEl = document.getElementById(isOv ? "overlaySuggestions" : "tabSuggestions");
+      const clrBtn = document.getElementById(isOv ? "overlayClearBtn" : "tabClearBtn");
+      input.value = "";
+      sugEl.innerHTML = "";
+      clrBtn.classList.remove("show");
+      input.focus();
+    }
+
+    function onSearchType(mode) {
+      const isOv = mode === "overlay";
+      const input = document.getElementById(isOv ? "overlaySearchInput" : "tabSearchInput");
+      const sugEl = document.getElementById(isOv ? "overlaySuggestions" : "tabSuggestions");
+      const clrBtn = document.getElementById(isOv ? "overlayClearBtn" : "tabClearBtn");
+      const q = input.value.trim();
+      clrBtn.classList.toggle("show", input.value.length > 0);
+      clearTimeout(suggestState[mode].timer);
+      if (suggestState[mode].ac) { suggestState[mode].ac.abort(); suggestState[mode].ac = null; }
+      if (q.length < 2) { sugEl.innerHTML = ""; return; }
+
+      suggestState[mode].timer = setTimeout(async () => {
+        const ac = new AbortController();
+        suggestState[mode].ac = ac;
+        try {
+          const r = await fetch("/api/suggest?q=" + encodeURIComponent(q), { signal: ac.signal });
+          const j = await r.json();
+          const list = j.suggestions || [];
+          if (input.value.trim() !== q) return;
+          sugEl.innerHTML = list.slice(0, 10).map(item => {
+            const icon = item.type === "tv"
+              ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .89-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.11-.9-2-2-2zm0 14H3V8h18v12z"/></svg>'
+              : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg>';
+            const yr = item.year ? '<span class="suggestion-year">(' + esc(item.year) + ')</span>' : "";
+            return '<div class="suggestion-row" data-title="' + esc(item.title) + '" onclick="pickSuggestion(this.dataset.title, \'' + mode + '\')">' +
+              '<span class="suggestion-icon">' + icon + '</span>' +
+              '<span class="suggestion-title">' + esc(item.title) + yr + '</span>' +
+              '<button type="button" class="suggestion-fill" data-title="' + esc(item.title) + '" onclick="fillSuggestion(event, this.dataset.title, \'' + mode + '\')" aria-label="Edit search">' +
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 17L7 7M7 17V7h10"/></svg></button></div>';
+          }).join("");
+        } catch {}
+      }, 220);
+    }
+
+    function fillSuggestion(e, title, mode) {
+      e.stopPropagation();
+      const input = document.getElementById(mode === "overlay" ? "overlaySearchInput" : "tabSearchInput");
+      input.value = title;
+      input.focus();
+      onSearchType(mode);
+    }
+
+    function pickSuggestion(title, mode) {
+      const isOv = mode === "overlay";
+      const input = document.getElementById(isOv ? "overlaySearchInput" : "tabSearchInput");
+      const sugEl = document.getElementById(isOv ? "overlaySuggestions" : "tabSuggestions");
+      const clrBtn = document.getElementById(isOv ? "overlayClearBtn" : "tabClearBtn");
+      input.value = title;
+      clrBtn.classList.add("show");
+      sugEl.innerHTML = "";
+      hideKeyboard(input);
+      runSearch(title, isOv ? "overlaySearchGrid" : "searchGrid", isOv ? "overlaySearchStatus" : "searchStatus");
+    }
+
     async function runSearch(query, gridId, statusId) {
       const grid = document.getElementById(gridId), st = document.getElementById(statusId);
       if (!query) return;
-      st.style.display = 'flex'; st.style.justifyContent = 'center'; st.innerHTML = '<div class="spinner"></div>';
-      grid.innerHTML = '';
+      st.style.display = "flex"; st.style.justifyContent = "center"; st.innerHTML = '<div class="spinner"></div>';
+      grid.innerHTML = "";
       try {
-        const data = await api(`/api/posts?provider=${encodeURIComponent(state.provider)}&filter=&page=1&q=${encodeURIComponent(query)}`);
+        const data = await api("/api/posts?provider=" + encodeURIComponent(state.provider) + "&filter=&page=1&q=" + encodeURIComponent(query));
         const posts = (data.posts || []).map(p => ({ ...p, provider: p.provider || state.provider }));
-        grid.innerHTML = posts.map(p => cardHtml(p)).join('');
-        st.style.display = posts.length ? 'none' : 'block';
-        if (!posts.length) st.textContent = `No results for "${query}".`;
-      } catch (e) { st.style.display = 'block'; st.textContent = `Error: ${e.message}`; }
+        grid.innerHTML = posts.map(p => cardHtml(p)).join("");
+        st.style.display = posts.length ? "none" : "block";
+        if (!posts.length) st.textContent = 'No results for "' + query + '".';
+      } catch (e) { st.style.display = "block"; st.textContent = "Error: " + e.message; }
     }
-    function submitOverlaySearch(e) { e.preventDefault(); runSearch(document.getElementById('overlaySearchInput').value.trim(), 'overlaySearchGrid', 'overlaySearchStatus'); }
-    function submitTabSearch(e) { e.preventDefault(); runSearch(document.getElementById('tabSearchInput').value.trim(), 'searchGrid', 'searchStatus'); }
+
+    function submitOverlaySearch(e) {
+      e.preventDefault();
+      const input = document.getElementById("overlaySearchInput");
+      document.getElementById("overlaySuggestions").innerHTML = "";
+      hideKeyboard(input);
+      runSearch(input.value.trim(), "overlaySearchGrid", "overlaySearchStatus");
+    }
+
+    function submitTabSearch(e) {
+      e.preventDefault();
+      const input = document.getElementById("tabSearchInput");
+      document.getElementById("tabSuggestions").innerHTML = "";
+      hideKeyboard(input);
+      runSearch(input.value.trim(), "searchGrid", "searchStatus");
+    }
 
     function resetSource() { document.getElementById('sourceInput').value = DEFAULT_SOURCE; }
     function saveSource() {

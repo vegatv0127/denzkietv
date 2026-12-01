@@ -237,6 +237,33 @@ app.get('/api/streams', async (req, res) => {
   }
 });
 
+app.get("/api/suggest", async (req, res) => {
+  try {
+    const clean = String(req.query.q || "").trim().toLowerCase();
+    if (clean.length < 2) return res.json({ suggestions: [] });
+    const firstChar = /^[a-z0-9]/.test(clean) ? clean.charAt(0) : "x";
+    const url = "https://v3.sg.media-imdb.com/suggestion/titles/" + encodeURIComponent(firstChar) + "/" + encodeURIComponent(clean) + ".json";
+    const data = await fetchCached(url, "json");
+    const items = Array.isArray(data?.d) ? data.d : [];
+    const suggestions = [];
+    const seen = new Set();
+    for (const item of items) {
+      const title = item?.l?.trim();
+      if (!title) continue;
+      const key = item.id || title.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const q = String(item?.q || "").toLowerCase();
+      const qid = String(item?.qid || "").toLowerCase();
+      const isTv = qid.startsWith("tv") || qid.includes("series") || q.includes("tv") || q.includes("series") || q.includes("episode");
+      suggestions.push({ title, type: isTv ? "tv" : "movie", year: item?.y });
+    }
+    res.json({ suggestions });
+  } catch {
+    res.json({ suggestions: [] });
+  }
+});
+
 app.get('/api/img', async (req, res) => {
   try {
     const target = String(req.query.url || '');
