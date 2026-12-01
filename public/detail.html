@@ -16,7 +16,6 @@
       --m3-on-background: #F5F0EF;
       --m3-on-surface: #F5F0EF;
       --m3-on-surface-variant: #D4CBC9;
-      --m3-outline-variant: #514846;
       --m3-error: #F2B8B5;
     }
 
@@ -78,52 +77,22 @@
     .info-action-btn:hover { background: rgba(255,255,255,0.06); }
     .info-action-btn span { font-size: 0.78rem; font-weight: 700; color: var(--m3-on-surface-variant); }
 
-    /* SEASONS & EPISODES DROPDOWNS */
-    .controls-toolbar {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px; margin: 22px 0 14px;
+    /* SECTION LABEL & PILLS */
+    .section-kicker {
+      font-size: 0.92rem; font-weight: 700; color: var(--m3-on-background);
+      margin: 20px 0 10px;
     }
-    .m3-dropdown { position: relative; }
-    .m3-dd-trigger {
-      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 12px 14px; border-radius: 16px;
-      background: var(--m3-surface-container); border: 1px solid rgba(255,255,255,0.09);
-      text-align: left; transition: background 0.15s ease, border-color 0.15s ease;
+    .season-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px; }
+    .season-pill {
+      padding: 8px 16px; border-radius: 18px;
+      background: var(--m3-surface-container); color: var(--m3-on-surface-variant);
+      font-size: 0.85rem; font-weight: 700; transition: background 0.14s ease, color 0.14s ease;
     }
-    .m3-dd-trigger:hover { background: var(--m3-surface-high); border-color: rgba(255,255,255,0.16); }
-    .m3-dropdown.open .m3-dd-trigger { border-color: var(--m3-primary); background: var(--m3-surface-high); }
-    .m3-dd-trigger.single { cursor: default; opacity: 0.85; }
-    .m3-dd-left { display: flex; flex-direction: column; min-width: 0; }
-    .m3-dd-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--m3-on-surface-variant); }
-    .m3-dd-value { font-size: 0.94rem; font-weight: 700; color: var(--m3-on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-    .m3-dd-chevron { flex-shrink: 0; color: var(--m3-primary); transition: transform 0.2s ease; }
-    .m3-dropdown.open .m3-dd-chevron { transform: rotate(180deg); }
-
-    .m3-dd-menu {
-      position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30;
-      max-height: 300px; overflow-y: auto; padding: 6px;
-      border-radius: 18px; background: #202024;
-      border: 1px solid rgba(255,255,255,0.14);
-      box-shadow: 0 16px 38px rgba(0,0,0,0.72);
-      display: none; flex-direction: column; gap: 4px;
-    }
-    .m3-dropdown.open .m3-dd-menu { display: flex; }
-    .m3-dd-item {
-      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 12px; border-radius: 12px; text-align: left;
-      color: var(--m3-on-surface); font-size: 0.88rem; font-weight: 600;
-      transition: background 0.12s ease;
-    }
-    .m3-dd-item:hover { background: rgba(255,255,255,0.08); }
-    .m3-dd-item.active { background: var(--m3-primary); color: var(--m3-on-primary); font-weight: 700; }
-    .m3-dd-item-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-    .m3-dd-badge {
-      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 8px;
-      background: rgba(255,255,255,0.12); color: inherit; flex-shrink: 0;
-    }
+    .season-pill:hover { background: var(--m3-surface-high); color: var(--m3-on-surface); }
+    .season-pill.active { background: var(--m3-primary); color: var(--m3-on-primary); }
 
     /* UPGRADED EPISODE CARDS & PLAY ICON UI */
-    .ep-list { display: flex; flex-direction: column; gap: 10px; }
+    .ep-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
     .ep-card {
       display: flex; align-items: center; justify-content: space-between; gap: 14px;
       padding: 10px 12px; border-radius: 18px;
@@ -149,14 +118,10 @@
       transition: transform 0.15s ease, background 0.15s ease;
     }
     .ep-card:hover .ep-thumb-play { transform: scale(1.1); background: var(--m3-primary); color: var(--m3-on-primary); border-color: transparent; }
-    .ep-thumb-bar {
-      position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
-      background: rgba(255,255,255,0.22); z-index: 3;
-    }
+    .ep-thumb-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: rgba(255,255,255,0.22); z-index: 3; }
     .ep-thumb-bar-fill { height: 100%; width: 65%; background: var(--m3-primary); }
 
     .ep-info { flex: 1; min-width: 0; }
-    .ep-title-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .ep-title { font-size: 0.94rem; font-weight: 700; color: var(--m3-on-surface); line-height: 1.28; }
     .ep-resume-chip {
       display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;
@@ -174,7 +139,7 @@
       background: var(--m3-primary); color: var(--m3-on-primary);
       display: grid; place-items: center;
       box-shadow: 0 4px 14px rgba(0,0,0,0.4);
-      transition: transform 0.15s ease, filter 0.15s ease;
+      transition: transform 0.15s ease;
     }
     .ep-card:hover .ep-play-btn { transform: scale(1.07); }
     .ep-card:active .ep-play-btn { transform: scale(0.94); }
@@ -207,7 +172,6 @@
 
     const PLAY_SVG_SM = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
     const PLAY_SVG_LG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
-    const CHEVRON_SVG = '<svg class="m3-dd-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
 
     const imgUrl = url => url ? `/api/img?url=${encodeURIComponent(url)}` : '/logo.png';
     const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -249,19 +213,6 @@
     function goBack() {
       if (history.length > 1 && document.referrer.includes(location.host)) history.back();
       else location.href = '/';
-    }
-
-    document.addEventListener('click', e => {
-      if (!e.target.closest('.m3-dropdown')) {
-        document.querySelectorAll('.m3-dropdown.open').forEach(d => d.classList.remove('open'));
-      }
-    });
-    function toggleDropdown(id) {
-      const target = document.getElementById(id);
-      if (!target) return;
-      const willOpen = !target.classList.contains('open');
-      document.querySelectorAll('.m3-dropdown.open').forEach(d => d.classList.remove('open'));
-      if (willOpen) target.classList.add('open');
     }
 
     async function init() {
@@ -315,40 +266,15 @@
       const rating = meta.rating ? String(meta.rating).replace(/\s*\/\s*10$/i, '').trim() : '';
 
       const linkList = meta.linkList || [];
-      const curPack = linkList[state.activePackIndex];
-      const curPackTitle = curPack ? (curPack.title || curPack.quality || `Season ${state.activePackIndex + 1}`) : 'Unavailable';
+      const hasSeasonNames = linkList.some(g => /\bseason\b|^s\d+/i.test(String(g.title || '')));
+      const isAudioPacks = linkList.some(g => g.directLinks?.length) || (linkList.length > 0 && !hasSeasonNames);
 
-      const seasonDropdownHtml = linkList.length ? `
-        <div class="m3-dropdown" id="seasonDropdown">
-          <button class="m3-dd-trigger ${linkList.length <= 1 ? 'single' : ''}" ${linkList.length > 1 ? 'onclick="toggleDropdown(\'seasonDropdown\')"' : ''}>
-            <div class="m3-dd-left">
-              <span class="m3-dd-kicker">Season / Source</span>
-              <span class="m3-dd-value" id="seasonDropdownVal">${esc(curPackTitle)}</span>
-            </div>
-            ${linkList.length > 1 ? CHEVRON_SVG : ''}
-          </button>
-          ${linkList.length > 1 ? `
-            <div class="m3-dd-menu">
-              ${linkList.map((g, i) => `
-                <button class="m3-dd-item ${i === state.activePackIndex ? 'active' : ''}" onclick="selectPack(${i})">
-                  <span class="m3-dd-item-title">${esc(g.title || g.quality || `Season ${i + 1}`)}</span>
-                  ${i === state.activePackIndex ? '<span class="m3-dd-badge">Active</span>' : ''}
-                </button>
-              `).join('')}
-            </div>` : ''}
-        </div>` : '';
-
-      const episodeDropdownHtml = linkList.length ? `
-        <div class="m3-dropdown" id="episodeDropdown">
-          <button class="m3-dd-trigger" onclick="toggleDropdown('episodeDropdown')">
-            <div class="m3-dd-left">
-              <span class="m3-dd-kicker">Episodes</span>
-              <span class="m3-dd-value" id="episodeDropdownVal">Loading...</span>
-            </div>
-            ${CHEVRON_SVG}
-          </button>
-          <div class="m3-dd-menu" id="episodeDropdownMenu"></div>
-        </div>` : '';
+      const packTabs = linkList.length > 1
+        ? `${isAudioPacks ? '<div class="section-kicker">Choose audio here:</div>' : '<div class="section-kicker">Seasons</div>'}
+           <div class="season-pills">${linkList.map((g, i) =>
+             `<button class="season-pill ${i === state.activePackIndex ? 'active' : ''}" onclick="selectPack(${i})">${esc(g.title || g.quality || (hasSeasonNames ? 'Season ' + (i + 1) : 'Audio ' + (i + 1)))}</button>`
+           ).join('')}</div>`
+        : '';
 
       document.getElementById('detailRoot').innerHTML = `
         <div class="info-hero">
@@ -396,7 +322,7 @@
             </button>
           </div>
 
-          ${linkList.length ? `<div class="controls-toolbar">${seasonDropdownHtml}${episodeDropdownHtml}</div>` : ''}
+          ${packTabs}
           <div id="packContent"></div>
         </div>
       `;
@@ -432,58 +358,37 @@
 
     function selectPack(idx) {
       state.activePackIndex = idx;
-      document.querySelectorAll('.m3-dropdown.open').forEach(d => d.classList.remove('open'));
-      renderDetail();
+      document.querySelectorAll('.season-pill').forEach((c, i) => c.classList.toggle('active', i === idx));
+      renderActivePack();
     }
 
-    function populateEpisodeDropdown(items, progMap) {
-      const valEl = document.getElementById('episodeDropdownVal');
-      const menuEl = document.getElementById('episodeDropdownMenu');
-      if (!valEl || !menuEl) return;
-      if (!items.length) {
-        valEl.textContent = 'No episodes';
-        menuEl.innerHTML = '<div style="padding:12px;text-align:center;color:var(--m3-on-surface-variant);font-size:0.84rem;">No episodes available</div>';
-        return;
-      }
-      valEl.textContent = `${items.length} ${items.length === 1 ? 'Episode / Link' : 'Episodes'}`;
-      menuEl.innerHTML = items.map((item, idx) => `
-        <button class="m3-dd-item" data-idx="${idx}" onclick="openPlayer(Number(this.dataset.idx))">
-          <span class="m3-dd-item-title">${esc(item.shortTitle || item.title)}</span>
-          ${progMap[item.link]
-            ? `<span class="m3-dd-badge">${fmtTime(progMap[item.link])}</span>`
-            : PLAY_SVG_SM}
-        </button>
-      `).join('');
-    }
-
-    function renderPlayableList(container, items, progMap) {
-      populateEpisodeDropdown(items, progMap);
-      container.innerHTML = `<div class="ep-list">${items.map((item, idx) => {
-        const saved = progMap[item.link];
-        return `
-          <div class="ep-card ${saved ? 'watched' : ''}" data-idx="${idx}" onclick="openPlayer(Number(this.dataset.idx))">
-            <div class="ep-thumb-wrap">
-              ${item.image ? `<img loading="lazy" src="${imgUrl(item.image)}" onerror="this.remove()" alt="" />` : ''}
-              <div class="ep-thumb-play">${PLAY_SVG_SM}</div>
-              ${saved ? '<div class="ep-thumb-bar"><div class="ep-thumb-bar-fill"></div></div>' : ''}
-            </div>
-            <div class="ep-info">
-              <div class="ep-title-line">
-                <div class="ep-title">${esc(item.shortTitle || item.title)}</div>
+    function renderPlayableList(container, items, progMap, heading = '') {
+      container.innerHTML = `${heading ? `<div class="section-kicker">${esc(heading)}</div>` : ''}
+        <div class="ep-list">${items.map((item, idx) => {
+          const saved = progMap[item.link];
+          return `
+            <div class="ep-card ${saved ? 'watched' : ''}" data-idx="${idx}" onclick="openPlayer(Number(this.dataset.idx))">
+              <div class="ep-thumb-wrap">
+                ${item.image ? `<img loading="lazy" src="${imgUrl(item.image)}" onerror="this.remove()" alt="" />` : ''}
+                <div class="ep-thumb-play">${PLAY_SVG_SM}</div>
+                ${saved ? '<div class="ep-thumb-bar"><div class="ep-thumb-bar-fill"></div></div>' : ''}
               </div>
-              ${saved ? `<div class="ep-resume-chip">${PLAY_SVG_SM}<span>Resume ${fmtTime(saved)}</span></div>` : ''}
-              ${item.description ? `<div class="ep-desc">${esc(item.description)}</div>` : ''}
+              <div class="ep-info">
+                <div class="ep-title">${esc(item.shortTitle || item.title)}</div>
+                ${saved ? `<div class="ep-resume-chip">${PLAY_SVG_SM}<span>Resume ${fmtTime(saved)}</span></div>` : ''}
+                ${item.description ? `<div class="ep-desc">${esc(item.description)}</div>` : ''}
+              </div>
+              <button class="ep-play-btn" aria-label="Play">${PLAY_SVG_LG}</button>
             </div>
-            <button class="ep-play-btn" aria-label="Play">${PLAY_SVG_LG}</button>
-          </div>
-        `;
-      }).join('')}</div>`;
+          `;
+        }).join('')}</div>`;
     }
 
     async function renderActivePack() {
       const container = document.getElementById('packContent');
       const meta = state.meta;
-      const grp = (meta.linkList || [])[state.activePackIndex];
+      const linkList = meta.linkList || [];
+      const grp = linkList[state.activePackIndex];
       const progMap = getStore('denzkie_progress', {});
 
       if (!grp) {
@@ -503,13 +408,12 @@
           description: dl.description || '',
         }));
         state.currentQueue = items;
-        renderPlayableList(container, items, progMap);
+        const heading = linkList.length <= 1 ? 'Choose audio here:' : '';
+        renderPlayableList(container, items, progMap, heading);
         return;
       }
 
       if (grp.episodesLink) {
-        const valEl = document.getElementById('episodeDropdownVal');
-        if (valEl) valEl.textContent = 'Loading...';
         container.innerHTML = '<div class="status" style="padding:24px;"><div class="spinner"></div>Loading episodes...</div>';
         try {
           const { episodes } = await api(`/api/episodes?provider=${encodeURIComponent(state.provider)}&url=${encodeURIComponent(grp.episodesLink)}`);
@@ -526,13 +430,11 @@
           }));
           state.currentQueue = items;
           if (!items.length) {
-            populateEpisodeDropdown([], progMap);
             container.innerHTML = '<div class="status" style="padding:24px;">No episodes returned.</div>';
             return;
           }
           renderPlayableList(container, items, progMap);
         } catch (e) {
-          populateEpisodeDropdown([], progMap);
           container.innerHTML = `<div class="status" style="color:var(--m3-error);">${esc(e.message)}</div>`;
         }
       }
