@@ -32,6 +32,7 @@
     button { cursor: pointer; border: none; background: none; }
 
     .info-page { max-width: 960px; margin: 0 auto; min-height: 100vh; padding-bottom: 112px; }
+    .info-page.locked { display: none; }
     .info-hero { position: relative; height: 340px; overflow: hidden; width: 100%; background: var(--m3-surface-low); }
     .info-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .info-backdrop.poster-blur { filter: blur(18px); transform: scale(1.08); opacity: 0.75; }
@@ -48,9 +49,8 @@
 
     .info-back-btn {
       position: absolute; top: 14px; left: 14px; z-index: 10;
-      width: 44px; height: 44px; border-radius: 22px;
-      display: grid; place-items: center; color: var(--m3-primary);
-      background: rgba(0,0,0,0.38); backdrop-filter: blur(8px);
+      width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center;
+      color: var(--m3-primary); background: rgba(0,0,0,0.38); backdrop-filter: blur(8px);
     }
 
     .info-body { padding: 0 20px; background: var(--m3-background); }
@@ -83,9 +83,8 @@
     .section-kicker { font-size: 0.92rem; font-weight: 700; color: var(--m3-on-background); margin: 20px 0 10px; }
     .season-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px; }
     .season-pill {
-      padding: 8px 16px; border-radius: 18px;
-      background: var(--m3-surface-container); color: var(--m3-on-surface-variant);
-      font-size: 0.85rem; font-weight: 700; transition: background 0.14s ease, color 0.14s ease;
+      padding: 8px 16px; border-radius: 18px; background: var(--m3-surface-container);
+      color: var(--m3-on-surface-variant); font-size: 0.85rem; font-weight: 700;
     }
     .season-pill:hover { background: var(--m3-surface-high); color: var(--m3-on-surface); }
     .season-pill.active { background: var(--m3-primary); color: var(--m3-on-primary); }
@@ -93,27 +92,22 @@
     .ep-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
     .ep-card {
       display: flex; align-items: center; justify-content: space-between; gap: 14px;
-      padding: 10px 12px; border-radius: 18px;
-      background: var(--m3-surface-low); border: 1px solid rgba(255,255,255,0.07);
-      cursor: pointer; transition: background 0.15s ease, transform 0.14s ease, border-color 0.15s ease;
+      padding: 10px 12px; border-radius: 18px; background: var(--m3-surface-low);
+      border: 1px solid rgba(255,255,255,0.07); cursor: pointer; transition: background 0.15s ease, transform 0.14s ease;
     }
     .ep-card:hover { background: var(--m3-surface-container); border-color: rgba(255,255,255,0.16); }
-    .ep-card:active { transform: scale(0.99); }
     .ep-card.watched { border-left: 3.5px solid var(--m3-primary); }
 
     .ep-thumb-wrap {
       position: relative; width: 116px; aspect-ratio: 16/9; border-radius: 12px;
-      overflow: hidden; background: var(--m3-surface-container); flex-shrink: 0;
-      display: grid; place-items: center;
+      overflow: hidden; background: var(--m3-surface-container); flex-shrink: 0; display: grid; place-items: center;
     }
     @media (min-width: 640px) { .ep-thumb-wrap { width: 136px; } }
-    .ep-thumb-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ep-thumb-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .ep-thumb-play {
       position: relative; z-index: 2; width: 34px; height: 34px; border-radius: 17px;
       background: rgba(0,0,0,0.58); border: 1px solid rgba(255,255,255,0.28);
-      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      display: grid; place-items: center; color: #fff;
-      transition: transform 0.15s ease, background 0.15s ease;
+      backdrop-filter: blur(6px); display: grid; place-items: center; color: #fff;
     }
     .ep-card:hover .ep-thumb-play { transform: scale(1.1); background: var(--m3-primary); color: var(--m3-on-primary); border-color: transparent; }
     .ep-thumb-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: rgba(255,255,255,0.22); z-index: 3; }
@@ -122,32 +116,22 @@
     .ep-info { flex: 1; min-width: 0; }
     .ep-title { font-size: 0.94rem; font-weight: 700; color: var(--m3-on-surface); line-height: 1.28; }
     .ep-resume-chip {
-      display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;
-      padding: 2px 8px; border-radius: 8px;
-      background: var(--m3-surface-high); color: var(--m3-primary);
-      font-size: 0.72rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px;
+      border-radius: 8px; background: var(--m3-surface-high); color: var(--m3-primary); font-size: 0.72rem; font-weight: 700;
     }
-    .ep-desc {
-      font-size: 0.78rem; color: var(--m3-on-surface-variant); margin-top: 4px;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-    }
-
+    .ep-desc { font-size: 0.78rem; color: var(--m3-on-surface-variant); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .ep-play-btn {
       width: 44px; height: 44px; border-radius: 22px; flex-shrink: 0;
-      background: var(--m3-primary); color: var(--m3-on-primary);
-      display: grid; place-items: center;
+      background: var(--m3-primary); color: var(--m3-on-primary); display: grid; place-items: center;
       box-shadow: 0 4px 14px rgba(0,0,0,0.4);
-      transition: transform 0.15s ease;
     }
-    .ep-card:hover .ep-play-btn { transform: scale(1.07); }
-    .ep-card:active .ep-play-btn { transform: scale(0.94); }
 
     .btn-pill { display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 20px; border-radius: 999px; background: var(--m3-primary); color: var(--m3-on-primary); font-weight: 700; text-decoration: none; }
     .status { text-align: center; padding: 48px 16px; color: var(--m3-on-surface-variant); }
     .spinner { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,0.16); border-top-color: var(--m3-primary); animation: spin 0.75s linear infinite; margin: 0 auto 12px; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* FLOATING GLASS TAB BAR (same as index.html) */
+    /* FLOATING GLASS TAB BAR */
     .glass-bar-overlay {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
       padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
@@ -161,24 +145,100 @@
       border: 1px solid var(--glass-border); box-shadow: 0 8px 28px rgba(0,0,0,0.52);
     }
     .glass-lens {
-      position: absolute; top: 5px; bottom: 5px; left: 5px;
-      width: calc((100% - 10px) / 4); border-radius: 27px;
-      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.1);
-      pointer-events: none;
+      position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 4);
+      border-radius: 27px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.1); pointer-events: none;
     }
     .glass-tab {
       position: relative; z-index: 2; flex: 1; height: 100%; border-radius: 27px;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      color: rgba(255,255,255,0.56); font-size: 11px; font-weight: 500;
-      text-decoration: none; transition: color 0.18s ease;
+      color: rgba(255,255,255,0.56); font-size: 11px; font-weight: 500; text-decoration: none;
     }
-    .glass-tab.active, .glass-tab:hover, .glass-tab:active { color: #FFFFFF; font-weight: 600; }
+    .glass-tab.active, .glass-tab:hover { color: #FFFFFF; font-weight: 600; }
+
+    /* PREMIUM AD ACCESS DIALOG */
+    .ad-gate-backdrop {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(5, 5, 8, 0.90);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    .ad-gate-backdrop.open { display: flex; }
+    .ad-gate-card {
+      width: 100%; max-width: 430px; text-align: center;
+      background: radial-gradient(ellipse 90% 50% at 50% 0%, rgba(255,255,255,0.09), transparent 70%), linear-gradient(180deg, #1F1F24 0%, #131317 100%);
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 28px; padding: 26px 22px 22px;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.88), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .ad-gate-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+      font-size: 11px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+      color: var(--m3-primary); margin-bottom: 14px;
+    }
+    .ad-gate-icon {
+      width: 60px; height: 60px; border-radius: 20px; margin: 0 auto 14px;
+      background: var(--m3-primary); color: var(--m3-on-primary);
+      display: grid; place-items: center; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    }
+    .ad-gate-title { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.3px; color: #fff; line-height: 1.3; margin-bottom: 6px; }
+    .ad-gate-sub { font-size: 0.84rem; color: var(--m3-on-surface-variant); margin-bottom: 18px; line-height: 1.45; }
+    .ad-steps {
+      background: rgba(0,0,0,0.36); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px; padding: 14px; margin-bottom: 18px; text-align: left;
+      display: flex; flex-direction: column; gap: 11px;
+    }
+    .ad-steps-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--m3-primary); }
+    .ad-step { display: flex; align-items: flex-start; gap: 10px; font-size: 0.85rem; line-height: 1.42; color: #EAE4E3; }
+    .ad-step-num {
+      width: 22px; height: 22px; border-radius: 11px; flex-shrink: 0; margin-top: 1px;
+      background: rgba(255,255,255,0.15); color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+    .ad-watch-btn {
+      width: 100%; height: 50px; border-radius: 999px; text-decoration: none;
+      background: var(--m3-primary); color: var(--m3-on-primary); font-size: 0.96rem; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      box-shadow: 0 8px 26px rgba(0,0,0,0.45); transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .ad-watch-btn:hover { filter: brightness(0.93); }
+    .ad-watch-btn:active { transform: scale(0.97); }
+    .btn-spinner { width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid rgba(0,0,0,0.22); border-top-color: currentColor; animation: spin 0.75s linear infinite; }
+    .ad-gate-status { min-height: 18px; margin-top: 12px; font-size: 0.78rem; color: var(--m3-on-surface-variant); line-height: 1.4; }
+    .ad-gate-back { margin-top: 10px; padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; color: var(--m3-on-surface-variant); }
+    .ad-gate-back:hover { color: #fff; background: rgba(255,255,255,0.08); }
   </style>
 </head>
 <body>
-  <main class="info-page" id="detailRoot">
+  <main class="info-page locked" id="detailRoot">
     <div class="status" style="padding-top:120px;"><div class="spinner"></div>Loading details...</div>
   </main>
+
+  <div class="ad-gate-backdrop" id="adGateModal" role="dialog" aria-modal="true" aria-labelledby="adGateTitle">
+    <div class="ad-gate-card">
+      <div class="ad-gate-badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+        <span>30-Minute Free Pass</span>
+      </div>
+      <div class="ad-gate-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+      </div>
+      <h2 class="ad-gate-title" id="adGateTitle">WATCH AN AD TO ACCESS THIS PAGE</h2>
+      <p class="ad-gate-sub">Open the ad once to unlock free access for 30 minutes.</p>
+
+      <div class="ad-steps">
+        <div class="ad-steps-label">Instruction:</div>
+        <div class="ad-step"><span class="ad-step-num">1</span><span>Click <strong>"Watch Ad to Play"</strong></span></div>
+        <div class="ad-step"><span class="ad-step-num">2</span><span>After Ad page opens close the ad page and return to this page to continue watching.</span></div>
+        <div class="ad-step"><span class="ad-step-num">3</span><span>Enjoy Watching for free.</span></div>
+      </div>
+
+      <a class="ad-watch-btn" id="adWatchBtn" href="https://uplcm.com/4/12407231" target="_blank" rel="noopener noreferrer" onclick="onWatchAdClick()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+        <span>Watch Ad to Play</span>
+      </a>
+      <div class="ad-gate-status" id="adGateStatus">Ads reset every 30 minutes.</div>
+      <button class="ad-gate-back" onclick="location.href='/'">&#8592; Back to Home</button>
+    </div>
+  </div>
 
   <nav class="glass-bar-overlay" aria-label="Main navigation">
     <div class="glass-bar">
@@ -204,6 +264,9 @@
 
   <script>
     const DEFAULT_SOURCE = 'https://github.com/vegatv0127/vegatv-providers';
+    const AD_RESET_MS = 30 * 60 * 1000;
+    const AD_KEY = 'denzkie_ad_unlock_until';
+
     const qp = new URLSearchParams(location.search);
     const state = {
       source: qp.get('source') || localStorage.getItem('denzkie_source') || DEFAULT_SOURCE,
@@ -213,17 +276,92 @@
       fallbackImage: qp.get('image') || '',
       providerName: '',
       meta: null,
+      loaded: false,
       activePackIndex: 0,
       currentQueue: [],
     };
 
     const PLAY_SVG_SM = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
     const PLAY_SVG_LG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
-
     const imgUrl = url => url ? `/api/img?url=${encodeURIComponent(url)}` : '/logo.png';
     const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const getStore = (k, def = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch { return def; } };
     const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    /* 30-MINUTE AD GATE */
+    let adClickTime = 0, adSawLeave = false, adUnlockTimer = null, adExpireTimer = null;
+
+    function isAdUnlocked() {
+      const until = Number(localStorage.getItem(AD_KEY) || '0');
+      return Number.isFinite(until) && until > Date.now();
+    }
+    function resetAdButton() {
+      const btn = document.getElementById('adWatchBtn');
+      const st = document.getElementById('adGateStatus');
+      if (btn) btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg><span>Watch Ad to Play</span>';
+      if (st) st.textContent = 'Ads reset every 30 minutes.';
+    }
+    function scheduleExpireCheck() {
+      clearTimeout(adExpireTimer);
+      const remaining = Number(localStorage.getItem(AD_KEY) || '0') - Date.now();
+      if (remaining > 0) {
+        adExpireTimer = setTimeout(() => { checkAdGate(); }, remaining + 100);
+      }
+    }
+    function checkAdGate() {
+      const root = document.getElementById('detailRoot');
+      const modal = document.getElementById('adGateModal');
+      if (isAdUnlocked()) {
+        modal.classList.remove('open');
+        root.classList.remove('locked');
+        document.body.style.overflow = '';
+        scheduleExpireCheck();
+        if (!state.loaded) loadDetailPage();
+        return true;
+      }
+      resetAdButton();
+      root.classList.add('locked');
+      modal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      return false;
+    }
+    function completeAdUnlock() {
+      if (!adClickTime) return;
+      adClickTime = 0; adSawLeave = false;
+      clearTimeout(adUnlockTimer);
+      localStorage.setItem(AD_KEY, String(Date.now() + AD_RESET_MS));
+      const btn = document.getElementById('adWatchBtn');
+      const st = document.getElementById('adGateStatus');
+      if (btn) btn.innerHTML = '<span>&#10003; Unlocked for 30 Minutes</span>';
+      if (st) st.textContent = 'Enjoy watching for free for 30 minutes!';
+      setTimeout(() => { checkAdGate(); }, 600);
+    }
+    function onWatchAdClick() {
+      adClickTime = Date.now();
+      adSawLeave = false;
+      const btn = document.getElementById('adWatchBtn');
+      const st = document.getElementById('adGateStatus');
+      if (btn) btn.innerHTML = '<div class="btn-spinner"></div><span>Waiting for ad page to close...</span>';
+      if (st) st.textContent = 'Close the opened ad page and return to this page to continue.';
+      clearTimeout(adUnlockTimer);
+      adUnlockTimer = setTimeout(() => { if (adSawLeave) completeAdUnlock(); }, 5500);
+    }
+    function markLeftForAd() { if (adClickTime) adSawLeave = true; }
+    function onReturnFromAd() {
+      if (!adClickTime) return;
+      if (adSawLeave || Date.now() - adClickTime >= 1500) {
+        completeAdUnlock();
+      } else {
+        clearTimeout(adUnlockTimer);
+        adUnlockTimer = setTimeout(completeAdUnlock, 1500);
+      }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') markLeftForAd();
+      else if (document.visibilityState === 'visible') onReturnFromAd();
+    });
+    window.addEventListener('blur', markLeftForAd);
+    window.addEventListener('focus', onReturnFromAd);
 
     function mixHex(c1, c2, amt) {
       const p = v => [1,3,5].map(i => parseInt(v.slice(i, i+2), 16));
@@ -242,13 +380,11 @@
       st.setProperty('--m3-surface-container', mixHex(p, '#000000', 0.86));
       st.setProperty('--m3-surface-high', mixHex(p, '#000000', 0.81));
     }
-
     function fmtTime(sec) {
       sec = Math.floor(sec || 0);
       const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
       return h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${m}:${String(s).padStart(2,'0')}`;
     }
-
     async function api(path) {
       const sep = path.includes('?') ? '&' : '?';
       const r = await fetch(`${path}${sep}source=${encodeURIComponent(state.source)}`);
@@ -256,23 +392,18 @@
       if (!r.ok) throw new Error(j.error || 'Request failed');
       return j;
     }
-
     function goBack() {
       if (history.length > 1 && document.referrer.includes(location.host)) history.back();
       else location.href = '/';
     }
 
-    async function init() {
-      applySavedSeed();
+    async function loadDetailPage() {
+      if (state.loaded) return;
+      state.loaded = true;
       if (!state.link || !state.provider) {
-        document.getElementById('detailRoot').innerHTML = `
-          <div class="status" style="padding-top:100px;">
-            <p style="margin-bottom:16px;">Missing title information.</p>
-            <a class="btn-pill" href="/">Go Home</a>
-          </div>`;
+        document.getElementById('detailRoot').innerHTML = '<div class="status" style="padding-top:100px;"><p style="margin-bottom:16px;">Missing title information.</p><a class="btn-pill" href="/">Go Home</a></div>';
         return;
       }
-
       try {
         const [provData, metaData] = await Promise.all([
           api('/api/providers').catch(() => ({ providers: [] })),
@@ -283,23 +414,14 @@
         state.meta = metaData.meta;
         document.title = `${state.meta.title || state.fallbackTitle || 'Details'} — Denzkie TV`;
 
-        const item = {
-          provider: state.provider,
-          link: state.link,
-          title: state.meta.title || state.fallbackTitle,
-          image: state.meta.poster || state.meta.image || state.fallbackImage,
-        };
+        const item = { provider: state.provider, link: state.link, title: state.meta.title || state.fallbackTitle, image: state.meta.poster || state.meta.image || state.fallbackImage };
         const hist = getStore('denzkie_history').filter(x => x.link !== item.link);
         hist.unshift(item);
         setStore('denzkie_history', hist.slice(0, 40));
-
         renderDetail();
       } catch (e) {
-        document.getElementById('detailRoot').innerHTML = `
-          <div class="status" style="padding-top:100px;">
-            <p style="margin-bottom:16px; color:var(--m3-error);">Failed to load details: ${esc(e.message)}</p>
-            <button class="btn-pill" onclick="goBack()">Go back</button>
-          </div>`;
+        state.loaded = false;
+        document.getElementById('detailRoot').innerHTML = `<div class="status" style="padding-top:100px;"><p style="margin-bottom:16px; color:var(--m3-error);">Failed to load details: ${esc(e.message)}</p><button class="btn-pill" onclick="goBack()">Go back</button></div>`;
       }
     }
 
@@ -315,64 +437,36 @@
       const linkList = meta.linkList || [];
       const hasSeasonNames = linkList.some(g => /\bseason\b|^s\d+/i.test(String(g.title || '')));
       const isAudioPacks = linkList.some(g => g.directLinks?.length) || (linkList.length > 0 && !hasSeasonNames);
-
       const packTabs = linkList.length > 1
         ? `${isAudioPacks ? '<div class="section-kicker">Choose audio here:</div>' : '<div class="section-kicker">Seasons</div>'}
            <div class="season-pills">${linkList.map((g, i) =>
              `<button class="season-pill ${i === state.activePackIndex ? 'active' : ''}" onclick="selectPack(${i})">${esc(g.title || g.quality || (hasSeasonNames ? 'Season ' + (i + 1) : 'Audio ' + (i + 1)))}</button>`
-           ).join('')}</div>`
-        : '';
+           ).join('')}</div>` : '';
 
       document.getElementById('detailRoot').innerHTML = `
         <div class="info-hero">
           <img class="info-backdrop" id="infoBackdropImg" src="${imgUrl(backdrop)}" onerror="this.src='/logo.png'" alt="" />
           <div class="info-gradient"></div>
-          <div class="info-poster-center" id="infoPosterCenter">
-            <img src="${imgUrl(poster)}" onerror="this.src='/logo.png'" alt="" />
-          </div>
-          <button class="info-back-btn" onclick="goBack()" aria-label="Go back">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
-          </button>
+          <div class="info-poster-center" id="infoPosterCenter"><img src="${imgUrl(poster)}" onerror="this.src='/logo.png'" alt="" /></div>
+          <button class="info-back-btn" onclick="goBack()" aria-label="Go back"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button>
         </div>
         <div class="info-body">
           <div class="info-title-row">
-            <div style="flex:1;min-width:0;">
-              ${meta.logo
-                ? `<img class="info-logo" src="${imgUrl(meta.logo)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'" /><h1 class="info-title" style="display:none;">${esc(title)}</h1>`
-                : `<h1 class="info-title">${esc(title)}</h1>`}
-            </div>
+            <div style="flex:1;min-width:0;">${meta.logo ? `<img class="info-logo" src="${imgUrl(meta.logo)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'" /><h1 class="info-title" style="display:none;">${esc(title)}</h1>` : `<h1 class="info-title">${esc(title)}</h1>`}</div>
             ${rating ? `<div class="info-rating"><strong>${esc(rating)}</strong><span>/10</span></div>` : ''}
           </div>
-
           ${chips.length ? `<div class="compact-chips">${chips.map(c => `<span class="compact-chip">${esc(c)}</span>`).join('')}</div>` : ''}
-
-          <div class="synopsis-head">
-            <h3>Synopsis</h3>
-            <span class="synopsis-provider">${esc(state.providerName)}</span>
-          </div>
+          <div class="synopsis-head"><h3>Synopsis</h3><span class="synopsis-provider">${esc(state.providerName)}</span></div>
           <p class="synopsis-text clamped" id="synopsisText">${esc(meta.synopsis || 'No synopsis available.')}</p>
           <button class="read-more-link" id="readMoreBtn" onclick="toggleSynopsis()">Read more</button>
-
           <div class="info-action-row">
-            <a class="info-action-btn" href="/?tab=search&q=${encodeURIComponent(title)}">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <span>Search</span>
-            </a>
-            ${meta.trailerUrl ? `
-              <a class="info-action-btn" href="${esc(meta.trailerUrl)}" target="_blank">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                <span>Trailer</span>
-              </a>` : ''}
-            <button class="info-action-btn" onclick="toggleWatchlist()">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="${inWatch ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-              <span>${inWatch ? 'Saved' : 'Save'}</span>
-            </button>
+            <a class="info-action-btn" href="/?tab=search&q=${encodeURIComponent(title)}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></a>
+            ${meta.trailerUrl ? `<a class="info-action-btn" href="${esc(meta.trailerUrl)}" target="_blank"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Trailer</span></a>` : ''}
+            <button class="info-action-btn" onclick="toggleWatchlist()"><svg width="26" height="26" viewBox="0 0 24 24" fill="${inWatch ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>${inWatch ? 'Saved' : 'Save'}</span></button>
           </div>
-
           ${packTabs}
           <div id="packContent"></div>
-        </div>
-      `;
+        </div>`;
 
       const bImg = document.getElementById('infoBackdropImg');
       bImg.onload = () => {
@@ -387,28 +481,20 @@
       const p = document.getElementById('synopsisText');
       document.getElementById('readMoreBtn').textContent = p.classList.toggle('clamped') ? 'Read more' : 'Show less';
     }
-
     function toggleWatchlist() {
       const meta = state.meta;
-      const item = {
-        provider: state.provider,
-        link: state.link,
-        title: meta.title || state.fallbackTitle,
-        image: meta.poster || meta.image || state.fallbackImage,
-      };
+      const item = { provider: state.provider, link: state.link, title: meta.title || state.fallbackTitle, image: meta.poster || meta.image || state.fallbackImage };
       let list = getStore('denzkie_watchlist');
       const exists = list.some(x => x.link === item.link);
       list = exists ? list.filter(x => x.link !== item.link) : [item, ...list];
       setStore('denzkie_watchlist', list);
       renderDetail();
     }
-
     function selectPack(idx) {
       state.activePackIndex = idx;
       document.querySelectorAll('.season-pill').forEach((c, i) => c.classList.toggle('active', i === idx));
       renderActivePack();
     }
-
     function renderPlayableList(container, items, progMap, heading = '') {
       container.innerHTML = `${heading ? `<div class="section-kicker">${esc(heading)}</div>` : ''}
         <div class="ep-list">${items.map((item, idx) => {
@@ -426,88 +512,49 @@
                 ${item.description ? `<div class="ep-desc">${esc(item.description)}</div>` : ''}
               </div>
               <button class="ep-play-btn" aria-label="Play">${PLAY_SVG_LG}</button>
-            </div>
-          `;
+            </div>`;
         }).join('')}</div>`;
     }
-
     async function renderActivePack() {
-      const container = document.getElementById('packContent');
-      const meta = state.meta;
-      const linkList = meta.linkList || [];
-      const grp = linkList[state.activePackIndex];
-      const progMap = getStore('denzkie_progress', {});
-
-      if (!grp) {
-        container.innerHTML = '<div class="status">No playable links found.</div>';
-        return;
-      }
+      const container = document.getElementById('packContent'), meta = state.meta, linkList = meta.linkList || [];
+      const grp = linkList[state.activePackIndex], progMap = getStore('denzkie_progress', {});
+      if (!grp) { container.innerHTML = '<div class="status">No playable links found.</div>'; return; }
 
       if (grp.directLinks?.length) {
         const items = grp.directLinks.map(dl => ({
-          provider: state.provider,
-          link: dl.link,
-          type: dl.type || meta.type || 'movie',
-          shortTitle: dl.title || grp.title || 'Play',
-          title: `${meta.title || state.fallbackTitle} — ${dl.title || grp.title || 'Movie'}`,
-          sub: grp.title || '',
-          image: dl.image || meta.background || meta.image || state.fallbackImage,
-          description: dl.description || '',
+          provider: state.provider, link: dl.link, type: dl.type || meta.type || 'movie',
+          shortTitle: dl.title || grp.title || 'Play', title: `${meta.title || state.fallbackTitle} — ${dl.title || grp.title || 'Movie'}`,
+          sub: grp.title || '', image: dl.image || meta.background || meta.image || state.fallbackImage, description: dl.description || '',
         }));
         state.currentQueue = items;
-        const heading = linkList.length <= 1 ? 'Choose audio here:' : '';
-        renderPlayableList(container, items, progMap, heading);
+        renderPlayableList(container, items, progMap, linkList.length <= 1 ? 'Choose audio here:' : '');
         return;
       }
-
       if (grp.episodesLink) {
         container.innerHTML = '<div class="status" style="padding:24px;"><div class="spinner"></div>Loading episodes...</div>';
         try {
           const { episodes } = await api(`/api/episodes?provider=${encodeURIComponent(state.provider)}&url=${encodeURIComponent(grp.episodesLink)}`);
-          const eps = episodes || [];
-          const items = eps.map(ep => ({
-            provider: state.provider,
-            link: ep.link,
-            type: meta.type || 'series',
-            shortTitle: ep.title,
-            title: `${meta.title || state.fallbackTitle} — ${ep.title}`,
-            sub: grp.title || '',
-            image: ep.image || meta.background || meta.image || state.fallbackImage,
-            description: ep.description || '',
+          const items = (episodes || []).map(ep => ({
+            provider: state.provider, link: ep.link, type: meta.type || 'series',
+            shortTitle: ep.title, title: `${meta.title || state.fallbackTitle} — ${ep.title}`,
+            sub: grp.title || '', image: ep.image || meta.background || meta.image || state.fallbackImage, description: ep.description || '',
           }));
           state.currentQueue = items;
-          if (!items.length) {
-            container.innerHTML = '<div class="status" style="padding:24px;">No episodes returned.</div>';
-            return;
-          }
+          if (!items.length) { container.innerHTML = '<div class="status" style="padding:24px;">No episodes returned.</div>'; return; }
           renderPlayableList(container, items, progMap);
-        } catch (e) {
-          container.innerHTML = `<div class="status" style="color:var(--m3-error);">${esc(e.message)}</div>`;
-        }
+        } catch (e) { container.innerHTML = `<div class="status" style="color:var(--m3-error);">${esc(e.message)}</div>`; }
       }
     }
-
     function openPlayer(idx) {
+      if (!checkAdGate()) return;
       const entry = state.currentQueue[idx];
       if (!entry) return;
-      try {
-        sessionStorage.setItem('denzkie_player_queue', JSON.stringify({
-          backUrl: location.href,
-          items: state.currentQueue,
-        }));
-      } catch {}
-      const params = new URLSearchParams({
-        provider: entry.provider,
-        link: entry.link,
-        type: entry.type,
-        title: entry.title,
-        sub: entry.sub || '',
-        idx: String(idx),
-      });
-      location.href = `/player.html?${params.toString()}`;
+      try { sessionStorage.setItem('denzkie_player_queue', JSON.stringify({ backUrl: location.href, items: state.currentQueue })); } catch {}
+      location.href = `/player.html?${new URLSearchParams({ provider: entry.provider, link: entry.link, type: entry.type, title: entry.title, sub: entry.sub || '', idx: String(idx) }).toString()}`;
     }
 
-    init();
+    applySavedSeed();
+    checkAdGate();
   </script>
 </body>
 </html>
