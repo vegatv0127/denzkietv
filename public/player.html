@@ -8,6 +8,7 @@
   <title>Player — Denzkie TV</title>
   <link rel="icon" type="image/png" href="/logo.png" />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+  <script src="https://imasdk.googleapis.com/js/sdkloader/ima3.js"></script>
   <style>
     :root {
       --m3-primary: #FFFFFF;
@@ -26,6 +27,21 @@
 
     .player-stage { position: relative; width: 100vw; height: 100dvh; background: #000; overflow: hidden; }
     video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; transition: object-fit 0.15s ease; }
+
+    /* VAST / IMA AD CONTAINER */
+    .ad-container {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      z-index: 40; display: none; background: #000;
+    }
+    .player-stage.ad-playing .ad-container { display: block; }
+    .player-stage.ad-playing .controls-overlay,
+    .player-stage.ad-playing .center-controls,
+    .player-stage.ad-playing .gesture-layer,
+    .player-stage.ad-playing .caption-overlay,
+    .player-stage.ad-playing .fs-prompt,
+    .player-stage.ad-playing .unlock-pill {
+      display: none !important;
+    }
 
     .scrim-layer {
       position: absolute; inset: 0; pointer-events: none; z-index: 2; opacity: 0; transition: opacity 0.22s ease;
@@ -255,6 +271,7 @@
 <body>
   <div class="player-stage controls-visible" id="playerStage">
     <video id="videoEl" playsinline autoplay></video>
+    <div class="ad-container" id="adContainer"></div>
     <div class="scrim-layer"></div>
 
     <div class="caption-overlay loc-bottom" id="captionOverlay">
@@ -433,6 +450,7 @@
 
   <script>
     const DEFAULT_SOURCE = 'https://github.com/vegatv0127/vegatv-providers';
+    const VAST_TAG_URL = 'https://youradexchange.com/video/select.php?r=12534522';
     const qp = new URLSearchParams(location.search);
     const savedQueue = (() => { try { return JSON.parse(sessionStorage.getItem('denzkie_player_queue') || 'null'); } catch { return null; } })();
     const DEFAULT_CAP = { font: 'system-ui, -apple-system, sans-serif', fontSize: 18, color: '#FFFFFF', bgColor: '#000000', bgOpacity: 0.65, location: 'bottom', speed: 1.0 };
@@ -451,14 +469,133 @@
       brightness: Math.max(0.15, Math.min(1.5, parseFloat(localStorage.getItem('denzkie_brightness') || '1') || 1)),
       resizeModes: [{ fit: 'contain', label: 'Fit' }, { fit: 'cover', label: 'Zoom' }, { fit: 'fill', label: 'Stretch' }],
       resizeIdx: 0, showRemaining: false, locked: false, userExitedFs: false,
+      adPlaying: false, adDoneForStream: false,
       hideTimer: null, toastTimer: null, osdTimer: null, sleepTimer: null,
       autoNextTimer: null, autoNextRemaining: 0, autoNextCancelled: false, isDraggingSeek: false,
     };
 
     const stage = document.getElementById('playerStage'), video = document.getElementById('videoEl');
+    const adContainer = document.getElementById('adContainer');
     const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const getStore = (k, def = {}) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch { return def; } };
     const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    /* GOOGLE IMA VAST PRE-ROLL */
+    let imaDisplayContainer = null, imaAdsLoader = null, imaAdsManager = null, imaContainerReady = false;
+    let imaOnComplete = null, imaLoadTimer = null;
+
+    function destroyImaManager() {
+      clearTimeout(imaLoadTimer);
+      imaLoadTimer = null;
+      if (imaAdsManager) {
+        try { imaAdsManager.destroy(); } catch {}
+        imaAdsManager = null;
+      }
+    }
+
+    function finishPreRoll() {
+      clearTimeout(imaLoadTimer);
+      imaLoadTimer = null;
+      const done = imaOnComplete;
+      imaOnComplete = null;
+      state.adPlaying = false;
+      state.adDoneForStream = true;
+      stage.classList.remove('ad-playing');
+      destroyImaManager();
+      if (typeof done === 'function') done();
+    }
+
+    function resizeImaAds() {
+      if (!imaAdsManager || !state.adPlaying || typeof google === 'undefined' || !google.ima) return;
+      try {
+        const vm = isFullscreen() ? google.ima.ViewMode.FULLSCREEN : google.ima.ViewMode.NORMAL;
+        imaAdsManager.resize(stage.clientWidth || window.innerWidth, stage.clientHeight || window.innerHeight, vm);
+      } catch {}
+    }
+
+    function initImaSdkOnce() {
+      if (imaAdsLoader || typeof google === 'undefined' || !google.ima) return false;
+      try {
+        google.ima.settings.setVpaidMode(google.ima.ImaSdkSettings.VpaidMode.ENABLED);
+        imaDisplayContainer = new google.ima.AdDisplayContainer(adContainer, video);
+        imaAdsLoader = new google.ima.AdsLoader(imaDisplayContainer);
+
+        imaAdsLoader.addEventListener(google.ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, event => {
+          try {
+            const renderSettings = new google.ima.AdsRenderingSettings();
+            renderSettings.restoreCustomPlaybackStateOnAdBreakComplete = true;
+            imaAdsManager = event.getAdsManager(video, renderSettings);
+
+            imaAdsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, finishPreRoll);
+            imaAdsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_PAUSE_REQUESTED, () => {
+              state.adPlaying = true;
+              stage.classList.add('ad-playing');
+              setBuffering(false);
+              video.pause();
+            });
+            imaAdsManager.addEventListener(google.ima.AdEvent.Type.LOADED, () => {
+              clearTimeout(imaLoadTimer);
+            });
+            imaAdsManager.addEventListener(google.ima.AdEvent.Type.STARTED, () => {
+              clearTimeout(imaLoadTimer);
+              state.adPlaying = true;
+              stage.classList.add('ad-playing');
+              setBuffering(false);
+            });
+            imaAdsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, finishPreRoll);
+            imaAdsManager.addEventListener(google.ima.AdEvent.Type.ALL_ADS_COMPLETED, finishPreRoll);
+
+            imaAdsManager.setVolume(state.volumePct === 0 ? 0 : Math.min(1, state.volumePct / 100));
+            const vm = isFullscreen() ? google.ima.ViewMode.FULLSCREEN : google.ima.ViewMode.NORMAL;
+            imaAdsManager.init(stage.clientWidth || window.innerWidth, stage.clientHeight || window.innerHeight, vm);
+            imaAdsManager.start();
+          } catch {
+            finishPreRoll();
+          }
+        }, false);
+
+        imaAdsLoader.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, finishPreRoll, false);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function playPreRollAd(onDone) {
+      if (state.adDoneForStream || !VAST_TAG_URL || !initImaSdkOnce()) {
+        state.adDoneForStream = true;
+        onDone();
+        return;
+      }
+      destroyImaManager();
+      imaOnComplete = onDone;
+      setBuffering(true, 'Loading ad...');
+
+      try {
+        if (!imaContainerReady) {
+          imaDisplayContainer.initialize();
+          imaContainerReady = true;
+        }
+        imaAdsLoader.contentComplete();
+        const req = new google.ima.AdsRequest();
+        req.adTagUrl = VAST_TAG_URL;
+        req.linearAdSlotWidth = stage.clientWidth || window.innerWidth;
+        req.linearAdSlotHeight = stage.clientHeight || window.innerHeight;
+        req.nonLinearAdSlotWidth = stage.clientWidth || window.innerWidth;
+        req.nonLinearAdSlotHeight = 150;
+        req.setAdWillAutoPlay(true);
+        req.setAdWillPlayMuted(state.volumePct === 0);
+
+        clearTimeout(imaLoadTimer);
+        imaLoadTimer = setTimeout(() => {
+          if (!state.adPlaying) finishPreRoll();
+        }, 6000);
+
+        imaAdsLoader.requestAds(req);
+      } catch {
+        finishPreRoll();
+      }
+    }
 
     function applySavedSeed() {
       const p = (localStorage.getItem('denzkie_seed') || '#FFFFFF').toUpperCase();
@@ -543,7 +680,8 @@
     function updateFullscreenUI() {
       const fs = isFullscreen();
       document.getElementById('fsTopBtn').classList.toggle('active', fs);
-      document.getElementById('fsPrompt').classList.toggle('show', !fs && !state.userExitedFs && !state.locked);
+      document.getElementById('fsPrompt').classList.toggle('show', !fs && !state.userExitedFs && !state.locked && !state.adPlaying);
+      resizeImaAds();
     }
     async function enterFullscreenLandscape() {
       try {
@@ -572,10 +710,11 @@
     }
     document.addEventListener('fullscreenchange', () => { if (!isFullscreen()) { try { screen.orientation?.unlock?.(); } catch {} } updateFullscreenUI(); });
     document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+    window.addEventListener('resize', resizeImaAds);
     stage.addEventListener('click', e => {
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-      if (state.userExitedFs || isFullscreen() || state.locked) return;
-      if (e.target.closest('.no-auto-fs, .modal-bg')) return;
+      if (state.userExitedFs || isFullscreen() || state.locked || state.adPlaying) return;
+      if (e.target.closest('.no-auto-fs, .modal-bg, .ad-container')) return;
       enterFullscreenLandscape();
     }, { capture: true });
 
@@ -584,9 +723,9 @@
       clearTimeout(state.hideTimer);
       if (!video.paused && !state.isDraggingSeek) state.hideTimer = setTimeout(() => stage.classList.remove('controls-visible'), 3500);
     }
-    function showControls() { if (!state.locked) { stage.classList.add('controls-visible'); resetHideTimer(); } }
+    function showControls() { if (!state.locked && !state.adPlaying) { stage.classList.add('controls-visible'); resetHideTimer(); } }
     function toggleControls() {
-      if (state.locked) return;
+      if (state.locked || state.adPlaying) return;
       if (stage.classList.contains('controls-visible')) { stage.classList.remove('controls-visible'); clearTimeout(state.hideTimer); }
       else showControls();
     }
@@ -615,13 +754,13 @@
     const gestureLayer = document.getElementById("gestureLayer");
     let gState = null, lastTapTime = 0, lastTapSide = "", tapTimer = null, seekChainUntil = 0, seekChainSide = "";
     gestureLayer.addEventListener("pointerdown", e => {
-      if (state.locked) return;
+      if (state.locked || state.adPlaying) return;
       const side = e.target.dataset.side || (e.clientX < stage.clientWidth / 2 ? "left" : "right");
       gState = { id: e.pointerId, side, startX: e.clientX, startY: e.clientY, startVol: state.volumePct, startBright: state.brightness, swiping: false };
       gestureLayer.setPointerCapture(e.pointerId);
     });
     gestureLayer.addEventListener("pointermove", e => {
-      if (!gState || gState.id !== e.pointerId || state.locked) return;
+      if (!gState || gState.id !== e.pointerId || state.locked || state.adPlaying) return;
       const dx = e.clientX - gState.startX, dy = e.clientY - gState.startY;
       if (!gState.swiping && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) gState.swiping = true;
       if (!gState.swiping) return;
@@ -976,6 +1115,10 @@
 
     async function loadCurrentStream() {
       updateQueueButtons(); state.triedStreams.clear();
+      state.adDoneForStream = false; state.adPlaying = false;
+      stage.classList.remove('ad-playing');
+      destroyImaManager();
+
       document.title = `${state.title} — Denzkie TV`;
       document.getElementById('playerTitle').textContent = state.title;
       document.getElementById('playerSub').textContent = state.sub || state.provider;
@@ -1002,7 +1145,7 @@
         };
         state.streams = (streams || []).slice().sort((a, b) => rank(a) - rank(b) || qPref(a) - qPref(b));
         if (!state.streams.length) { setBuffering(false); document.getElementById('playerStatus').textContent = 'No streams returned'; return; }
-        selectStream(0);
+        playPreRollAd(() => selectStream(0));
       } catch (e) { setBuffering(false); document.getElementById('playerStatus').textContent = `Error: ${e.message}`; }
     }
 
@@ -1027,7 +1170,7 @@
       const engIdx = state.parsedSubs.findIndex(sub => {
         const lang = String(sub.language || "").trim().toLowerCase();
         const label = String(sub.label || "").trim().toLowerCase();
-        return /^en([-_]|$)|^eng$/i.test(lang) || /english|eng/i.test(lang) || /english|eng/i.test(label);
+        return /^en([-_]|$)|^eng$/i.test(lang) || / english | eng /i.test(lang) || / english | eng /i.test(label);
       });
       selectSubtitle(engIdx !== -1 ? engIdx : -1);
     }
@@ -1112,9 +1255,9 @@
 
     const playSvg = '<path d="M8 5v14l11-7z"/>', pauseSvg = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
     video.addEventListener('play', () => { document.getElementById('playPauseIcon').innerHTML = pauseSvg; resetHideTimer(); });
-    video.addEventListener('pause', () => { document.getElementById('playPauseIcon').innerHTML = playSvg; clearTimeout(state.hideTimer); stage.classList.add('controls-visible'); });
-    ['loadeddata','canplay','playing','pause','ended'].forEach(ev => video.addEventListener(ev, () => setBuffering(false)));
-    video.addEventListener('waiting', () => { if (!video.paused) setBuffering(true, 'Buffering...'); });
+    video.addEventListener('pause', () => { document.getElementById('playPauseIcon').innerHTML = playSvg; clearTimeout(state.hideTimer); if (!state.adPlaying) stage.classList.add('controls-visible'); });
+    ['loadeddata','canplay','playing','pause','ended'].forEach(ev => video.addEventListener(ev, () => { if (!state.adPlaying) setBuffering(false); }));
+    video.addEventListener('waiting', () => { if (!video.paused && !state.adPlaying) setBuffering(true, 'Buffering...'); });
     video.addEventListener('ended', startAutoNext);
 
     let lastSave = 0;
@@ -1129,6 +1272,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') { ['sourceModal','listModal'].forEach(closeMenu); if (isFullscreen()) { state.userExitedFs = true; exitFullscreenAndUnlock(); } }
+      else if (state.adPlaying) return;
       else if (e.key === ' ' || e.key.toLowerCase() === 'k') { e.preventDefault(); togglePlayPause(); }
       else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'j') triggerCumulativeSeek(-1);
       else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'l') triggerCumulativeSeek(1);
