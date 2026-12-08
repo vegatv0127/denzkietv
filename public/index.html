@@ -566,21 +566,15 @@
       try {
         const data = await api('/api/providers');
         state.providers = data.providers || [];
-        const defProv =
-          state.providers.find(p => {
-            const v = String(p.value || "").toLowerCase();
-            const n = String(p.display_name || "").toLowerCase();
-            return (v.includes("moviebox") && v.includes("web")) || (n.includes("moviebox") && n.includes("web"));
-          }) ||
-          state.providers.find(p =>
-            String(p.value || "").toLowerCase().includes("moviebox") ||
-            String(p.display_name || "").toLowerCase().includes("moviebox")
-          ) ||
-          state.providers[0];
-        if (!localStorage.getItem("denzkie_default_mbw") && defProv) {
-          state.provider = defProv.value;
+        const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const oneFlexProv =
+          state.providers.find(p => norm(p.value) === "1flex" || norm(p.display_name) === "1flex") ||
+          state.providers.find(p => norm(p.value).includes("1flex") || norm(p.display_name).includes("1flex"));
+        const defProv = oneFlexProv || state.providers[0];
+        if (!localStorage.getItem("denzkie_default_1flex") && oneFlexProv) {
+          state.provider = oneFlexProv.value;
           localStorage.setItem("denzkie_provider", state.provider);
-          localStorage.setItem("denzkie_default_mbw", "1");
+          localStorage.setItem("denzkie_default_1flex", "1");
         } else if (!state.provider || !state.providers.some(p => p.value === state.provider)) {
           state.provider = defProv?.value || "";
         }
