@@ -247,6 +247,10 @@
     const getStore = (k, def = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch { return def; } };
     const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
+    const isSeasonLabel = s => /\bseason\b|\bseries\b|^s\d+\b/i.test(String(s || ''));
+    const isEpisodeLabel = s => /\b(?:ep|episode)\b|\bs\d+\s*e\d+\b|^e\d+\b/i.test(String(s || ''));
+    const isAudioLabel = s => /\b(?:audio|track|lang|language|voice|dub|dubbed|sub|subbed|original|dual|multi|eng|english|hindi|tamil|telugu|malayalam|kannada|bengali|marathi|punjabi|tagalog|filipino|spanish|espanol|español|french|francais|français|german|deutsch|italian|portuguese|russian|arabic|korean|japanese|chinese|mandarin|cantonese|thai|vietnamese|indonesian|malay|turkish)\b/i.test(String(s || ''));
+
     function mixHex(c1, c2, amt) {
       const p = v => [1,3,5].map(i => parseInt(v.slice(i, i+2), 16));
       const a = p(c1), b = p(c2);
@@ -319,12 +323,15 @@
       const rating = meta.rating ? String(meta.rating).replace(/\s*\/\s*10$/i, '').trim() : '';
 
       const linkList = meta.linkList || [];
-      const hasSeasonNames = linkList.some(g => /\bseason\b|^s\d+/i.test(String(g.title || '')));
-      const isAudioPacks = linkList.some(g => g.directLinks?.length) || (linkList.length > 0 && !hasSeasonNames);
+      const hasSeasonNames = linkList.some(g => isSeasonLabel(g.title || g.quality));
+      const hasAudioTabs = !hasSeasonNames && linkList.some(g => isAudioLabel(g.title || g.quality));
+      const packKicker = hasSeasonNames
+        ? '<div class="section-kicker">Seasons</div>'
+        : (hasAudioTabs ? '<div class="section-kicker">Choose audio here:</div>' : '');
       const packTabs = linkList.length > 1
-        ? `${isAudioPacks ? '<div class="section-kicker">Choose audio here:</div>' : '<div class="section-kicker">Seasons</div>'}
+        ? `${packKicker}
            <div class="season-pills">${linkList.map((g, i) =>
-             `<button class="season-pill ${i === state.activePackIndex ? 'active' : ''}" onclick="selectPack(${i})">${esc(g.title || g.quality || (hasSeasonNames ? 'Season ' + (i + 1) : 'Audio ' + (i + 1)))}</button>`
+             `<button class="season-pill ${i === state.activePackIndex ? 'active' : ''}" onclick="selectPack(${i})">${esc(g.title || g.quality || (hasSeasonNames ? 'Season ' + (i + 1) : (hasAudioTabs ? 'Audio ' + (i + 1) : 'Option ' + (i + 1))))}</button>`
            ).join('')}</div>` : '';
 
       document.getElementById('detailRoot').innerHTML = `
@@ -411,7 +418,12 @@
           sub: grp.title || '', image: dl.image || meta.background || meta.image || state.fallbackImage, description: dl.description || '',
         }));
         state.currentQueue = items;
-        renderPlayableList(container, items, progMap, linkList.length <= 1 ? 'Choose audio here:' : '');
+        const showAudioHeading =
+          linkList.length <= 1 &&
+          items.length > 1 &&
+          !items.some(it => isEpisodeLabel(it.shortTitle)) &&
+          (isAudioLabel(grp.title || grp.quality) || items.some(it => isAudioLabel(it.shortTitle)));
+        renderPlayableList(container, items, progMap, showAudioHeading ? 'Choose audio here:' : '');
         return;
       }
       if (grp.episodesLink) {
