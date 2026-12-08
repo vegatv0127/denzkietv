@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3353416113956628"
-     crossorigin="anonymous"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Details — Denzkie TV</title>
@@ -32,7 +30,6 @@
     button { cursor: pointer; border: none; background: none; }
 
     .info-page { max-width: 960px; margin: 0 auto; min-height: 100vh; padding-bottom: 112px; }
-    .info-page.locked { display: none; }
     .info-hero { position: relative; height: 340px; overflow: hidden; width: 100%; background: var(--m3-surface-low); }
     .info-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .info-backdrop.poster-blur { filter: blur(18px); transform: scale(1.08); opacity: 0.75; }
@@ -154,91 +151,12 @@
       color: rgba(255,255,255,0.56); font-size: 11px; font-weight: 500; text-decoration: none;
     }
     .glass-tab.active, .glass-tab:hover { color: #FFFFFF; font-weight: 600; }
-
-    /* PREMIUM AD ACCESS DIALOG */
-    .ad-gate-backdrop {
-      position: fixed; inset: 0; z-index: 90;
-      background: rgba(5, 5, 8, 0.90);
-      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      display: none; align-items: center; justify-content: center; padding: 18px;
-    }
-    .ad-gate-backdrop.open { display: flex; }
-    .ad-gate-card {
-      width: 100%; max-width: 430px; text-align: center;
-      background: radial-gradient(ellipse 90% 50% at 50% 0%, rgba(255,255,255,0.09), transparent 70%), linear-gradient(180deg, #1F1F24 0%, #131317 100%);
-      border: 1px solid rgba(255,255,255,0.15); border-radius: 28px; padding: 26px 22px 22px;
-      box-shadow: 0 28px 70px rgba(0,0,0,0.88), inset 0 1px 0 rgba(255,255,255,0.12);
-    }
-    .ad-gate-badge {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
-      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
-      font-size: 11px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
-      color: var(--m3-primary); margin-bottom: 14px;
-    }
-    .ad-gate-icon {
-      width: 60px; height: 60px; border-radius: 20px; margin: 0 auto 14px;
-      background: var(--m3-primary); color: var(--m3-on-primary);
-      display: grid; place-items: center; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
-    }
-    .ad-gate-title { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.3px; color: #fff; line-height: 1.3; margin-bottom: 6px; }
-    .ad-gate-sub { font-size: 0.84rem; color: var(--m3-on-surface-variant); margin-bottom: 18px; line-height: 1.45; }
-    .ad-steps {
-      background: rgba(0,0,0,0.36); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 18px; padding: 14px; margin-bottom: 18px; text-align: left;
-      display: flex; flex-direction: column; gap: 11px;
-    }
-    .ad-steps-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--m3-primary); }
-    .ad-step { display: flex; align-items: flex-start; gap: 10px; font-size: 0.85rem; line-height: 1.42; color: #EAE4E3; }
-    .ad-step-num {
-      width: 22px; height: 22px; border-radius: 11px; flex-shrink: 0; margin-top: 1px;
-      background: rgba(255,255,255,0.15); color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 800;
-    }
-    .ad-watch-btn {
-      width: 100%; height: 50px; border-radius: 999px; text-decoration: none;
-      background: var(--m3-primary); color: var(--m3-on-primary); font-size: 0.96rem; font-weight: 800;
-      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-      box-shadow: 0 8px 26px rgba(0,0,0,0.45); transition: transform 0.14s ease, filter 0.14s ease;
-    }
-    .ad-watch-btn:hover { filter: brightness(0.93); }
-    .ad-watch-btn:active { transform: scale(0.97); }
-    .btn-spinner { width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid rgba(0,0,0,0.22); border-top-color: currentColor; animation: spin 0.75s linear infinite; }
-    .ad-gate-status { min-height: 18px; margin-top: 12px; font-size: 0.78rem; color: var(--m3-on-surface-variant); line-height: 1.4; }
-    .ad-gate-back { margin-top: 10px; padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; color: var(--m3-on-surface-variant); }
-    .ad-gate-back:hover { color: #fff; background: rgba(255,255,255,0.08); }
   </style>
 </head>
 <body>
-  <main class="info-page locked" id="detailRoot">
+  <main class="info-page" id="detailRoot">
     <div class="status" style="padding-top:120px;"><div class="spinner"></div>Loading details...</div>
   </main>
-
-  <div class="ad-gate-backdrop" id="adGateModal" role="dialog" aria-modal="true" aria-labelledby="adGateTitle">
-    <div class="ad-gate-card">
-      <div class="ad-gate-badge">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
-        <span>30-Minute Title Pass</span>
-      </div>
-      <div class="ad-gate-icon">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5.14v14l11-7-11-7z"/></svg>
-      </div>
-      <h2 class="ad-gate-title" id="adGateTitle">WATCH AN AD TO ACCESS THIS PAGE</h2>
-      <p class="ad-gate-sub">Open the ad once to unlock this title for 30 minutes.</p>
-
-      <div class="ad-steps">
-        <div class="ad-steps-label">Instruction:</div>
-        <div class="ad-step"><span class="ad-step-num">1</span><span>Click <strong>"Watch Ad to Play"</strong></span></div>
-        <div class="ad-step"><span class="ad-step-num">2</span><span>After Ad page opens close the ad page and return to this page to continue watching.</span></div>
-        <div class="ad-step"><span class="ad-step-num">3</span><span>Enjoy Watching for free.</span></div>
-      </div>
-
-      <a class="ad-watch-btn" id="adWatchBtn" href="https://uplcm.com/4/12407231" target="_blank" rel="noopener noreferrer" onclick="onWatchAdClick()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
-        <span>Watch Ad to Play</span>
-      </a>
-      <div class="ad-gate-status" id="adGateStatus">Ads reset every 30 minutes for this title.</div>
-      <button class="ad-gate-back" onclick="location.href='/'">&#8592; Back to Home</button>
-    </div>
-  </div>
 
   <nav class="glass-bar-overlay" aria-label="Main navigation">
     <div class="glass-bar">
@@ -264,8 +182,6 @@
 
   <script>
     const DEFAULT_SOURCE = 'https://github.com/vegatv0127/vegatv-providers';
-    const AD_RESET_MS = 30 * 60 * 1000;
-    const AD_KEY = 'denzkie_ad_unlocks';
 
     const qp = new URLSearchParams(location.search);
     const state = {
@@ -287,110 +203,6 @@
     const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const getStore = (k, def = []) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch { return def; } };
     const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-
-    /* PER-TITLE 30-MINUTE AD GATE */
-    let adClickTime = 0, adSawLeave = false, adUnlockTimer = null, adExpireTimer = null;
-
-    function getTitleAdKey() {
-      return `${state.provider || ''}::${state.link || ''}`;
-    }
-    function readAdMap() {
-      const raw = getStore(AD_KEY, {});
-      return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-    }
-    function getUnlockUntil() {
-      const map = readAdMap();
-      const now = Date.now();
-      let changed = false;
-      for (const k of Object.keys(map)) {
-        if (!Number.isFinite(map[k]) || map[k] <= now) {
-          delete map[k];
-          changed = true;
-        }
-      }
-      if (changed) setStore(AD_KEY, map);
-      return Number(map[getTitleAdKey()] || 0);
-    }
-    function setUnlockUntil(ts) {
-      const map = readAdMap();
-      const now = Date.now();
-      for (const k of Object.keys(map)) {
-        if (!Number.isFinite(map[k]) || map[k] <= now) delete map[k];
-      }
-      map[getTitleAdKey()] = ts;
-      setStore(AD_KEY, map);
-    }
-    function isAdUnlocked() {
-      const until = getUnlockUntil();
-      return Number.isFinite(until) && until > Date.now();
-    }
-    function resetAdButton() {
-      const btn = document.getElementById('adWatchBtn');
-      const st = document.getElementById('adGateStatus');
-      if (btn) btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg><span>Watch Ad to Play</span>';
-      if (st) st.textContent = 'Ads reset every 30 minutes for this title.';
-    }
-    function scheduleExpireCheck() {
-      clearTimeout(adExpireTimer);
-      const remaining = getUnlockUntil() - Date.now();
-      if (remaining > 0) {
-        adExpireTimer = setTimeout(() => { checkAdGate(); }, remaining + 100);
-      }
-    }
-    function checkAdGate() {
-      const root = document.getElementById('detailRoot');
-      const modal = document.getElementById('adGateModal');
-      if (isAdUnlocked()) {
-        modal.classList.remove('open');
-        root.classList.remove('locked');
-        document.body.style.overflow = '';
-        scheduleExpireCheck();
-        if (!state.loaded) loadDetailPage();
-        return true;
-      }
-      resetAdButton();
-      root.classList.add('locked');
-      modal.classList.add('open');
-      document.body.style.overflow = 'hidden';
-      return false;
-    }
-    function completeAdUnlock() {
-      if (!adClickTime) return;
-      adClickTime = 0; adSawLeave = false;
-      clearTimeout(adUnlockTimer);
-      setUnlockUntil(Date.now() + AD_RESET_MS);
-      const btn = document.getElementById('adWatchBtn');
-      const st = document.getElementById('adGateStatus');
-      if (btn) btn.innerHTML = '<span>&#10003; Unlocked for 30 Minutes</span>';
-      if (st) st.textContent = 'Enjoy watching this title ad-free for 30 minutes!';
-      setTimeout(() => { checkAdGate(); }, 600);
-    }
-    function onWatchAdClick() {
-      adClickTime = Date.now();
-      adSawLeave = false;
-      const btn = document.getElementById('adWatchBtn');
-      const st = document.getElementById('adGateStatus');
-      if (btn) btn.innerHTML = '<div class="btn-spinner"></div><span>Waiting for ad page to close...</span>';
-      if (st) st.textContent = 'Close the opened ad page and return to this page to continue.';
-      clearTimeout(adUnlockTimer);
-      adUnlockTimer = setTimeout(() => { if (adSawLeave) completeAdUnlock(); }, 5500);
-    }
-    function markLeftForAd() { if (adClickTime) adSawLeave = true; }
-    function onReturnFromAd() {
-      if (!adClickTime) return;
-      if (adSawLeave || Date.now() - adClickTime >= 1500) {
-        completeAdUnlock();
-      } else {
-        clearTimeout(adUnlockTimer);
-        adUnlockTimer = setTimeout(completeAdUnlock, 1500);
-      }
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') markLeftForAd();
-      else if (document.visibilityState === 'visible') onReturnFromAd();
-    });
-    window.addEventListener('blur', markLeftForAd);
-    window.addEventListener('focus', onReturnFromAd);
 
     function mixHex(c1, c2, amt) {
       const p = v => [1,3,5].map(i => parseInt(v.slice(i, i+2), 16));
@@ -575,7 +387,6 @@
       }
     }
     function openPlayer(idx) {
-      if (!checkAdGate()) return;
       const entry = state.currentQueue[idx];
       if (!entry) return;
       try { sessionStorage.setItem('denzkie_player_queue', JSON.stringify({ backUrl: location.href, items: state.currentQueue })); } catch {}
@@ -583,7 +394,7 @@
     }
 
     applySavedSeed();
-    checkAdGate();
+    loadDetailPage();
   </script>
 </body>
 </html>
