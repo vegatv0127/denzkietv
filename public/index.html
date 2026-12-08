@@ -437,7 +437,16 @@
   </div>
 
   <script>
-    const DEFAULT_SOURCE = 'https://github.com/vegatv0127/vegatv-providers';
+    const DEFAULT_SOURCE = 'https://github.com/vegatv0127/denzkietv-providers.git';
+    const OLD_SOURCES = [
+      'https://github.com/vegatv0127/vegatv-providers',
+      'https://github.com/vegatv0127/vegatv-providers.git',
+    ];
+    const storedSource = localStorage.getItem('denzkie_source');
+    if (storedSource && OLD_SOURCES.includes(storedSource.replace(/\/+$/, ''))) {
+      localStorage.removeItem('denzkie_source');
+    }
+
     const M3_SEEDS = [
       { name: 'White', color: '#FFFFFF' },
       { name: 'Tomato', color: '#FF6347' },
