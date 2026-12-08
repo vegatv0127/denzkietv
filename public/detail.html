@@ -151,12 +151,55 @@
       color: rgba(255,255,255,0.56); font-size: 11px; font-weight: 500; text-decoration: none;
     }
     .glass-tab.active, .glass-tab:hover { color: #FFFFFF; font-weight: 600; }
+
+    /* PLAY NOTICE DIALOG */
+    .notice-backdrop {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    .notice-backdrop.open { display: flex; }
+    .notice-card {
+      width: 100%; max-width: 380px; text-align: center;
+      background: var(--m3-surface-low);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px; padding: 24px 20px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+    }
+    .notice-msg {
+      font-size: 0.98rem; font-weight: 700; line-height: 1.45;
+      color: var(--m3-on-surface); margin-bottom: 20px;
+    }
+    .notice-actions { display: flex; gap: 10px; justify-content: center; }
+    .notice-btn-cancel {
+      flex: 1; height: 44px; border-radius: 999px;
+      background: var(--m3-surface-high); color: var(--m3-on-surface);
+      font-size: 0.9rem; font-weight: 700;
+    }
+    .notice-btn-cancel:hover { filter: brightness(1.12); }
+    .notice-btn-go {
+      flex: 1; height: 44px; border-radius: 999px;
+      background: var(--m3-primary); color: var(--m3-on-primary);
+      font-size: 0.9rem; font-weight: 700;
+    }
+    .notice-btn-go:hover { filter: brightness(0.92); }
   </style>
 </head>
 <body>
   <main class="info-page" id="detailRoot">
     <div class="status" style="padding-top:120px;"><div class="spinner"></div>Loading details...</div>
   </main>
+
+  <div class="notice-backdrop" id="playNoticeModal" role="dialog" aria-modal="true" aria-labelledby="playNoticeMsg" onclick="if (event.target === this) closePlayNotice()">
+    <div class="notice-card">
+      <p class="notice-msg" id="playNoticeMsg">FINISH THE ADS TIMER THEN CLICK "SKIP AD" TO CONTINUE WATCHING</p>
+      <div class="notice-actions">
+        <button type="button" class="notice-btn-cancel" onclick="closePlayNotice()">Cancel</button>
+        <button type="button" class="notice-btn-go" onclick="proceedToPlayer()">Continue</button>
+      </div>
+    </div>
+  </div>
 
   <nav class="glass-bar-overlay" aria-label="Main navigation">
     <div class="glass-bar">
@@ -386,12 +429,36 @@
         } catch (e) { container.innerHTML = `<div class="status" style="color:var(--m3-error);">${esc(e.message)}</div>`; }
       }
     }
+
+    let pendingPlayIdx = null;
+
     function openPlayer(idx) {
+      const entry = state.currentQueue[idx];
+      if (!entry) return;
+      pendingPlayIdx = idx;
+      document.getElementById('playNoticeModal').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closePlayNotice() {
+      pendingPlayIdx = null;
+      document.getElementById('playNoticeModal').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    function proceedToPlayer() {
+      const idx = pendingPlayIdx;
+      closePlayNotice();
+      if (idx === null) return;
       const entry = state.currentQueue[idx];
       if (!entry) return;
       try { sessionStorage.setItem('denzkie_player_queue', JSON.stringify({ backUrl: location.href, items: state.currentQueue })); } catch {}
       location.href = `/player.html?${new URLSearchParams({ provider: entry.provider, link: entry.link, type: entry.type, title: entry.title, sub: entry.sub || '', idx: String(idx) }).toString()}`;
     }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && pendingPlayIdx !== null) closePlayNotice();
+    });
 
     applySavedSeed();
     loadDetailPage();
