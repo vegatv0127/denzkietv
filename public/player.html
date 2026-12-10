@@ -471,7 +471,7 @@
       resizeIdx: 0, showRemaining: false, locked: false, userExitedFs: false,
       adPlaying: false, adDoneForStream: false,
       hideTimer: null, toastTimer: null, osdTimer: null, sleepTimer: null,
-      autoNextTimer: null, autoNextRemaining: 0, autoNextCancelled: false, autoNextTriggered: false, isDraggingSeek: false,
+      autoNextTimer: null, autoNextRemaining: 0, autoNextCancelled: false, isDraggingSeek: false,
     };
 
     const stage = document.getElementById('playerStage'), video = document.getElementById('videoEl');
@@ -1070,29 +1070,32 @@
       `);
     }
 
-    /* ============ AUTO-NEXT (FIXED) ============ */
+    /* ============ AUTO-NEXT (only starts after video truly ends) ============ */
+    let autoNextArmed = false; // true once the current episode is playing content (so `ended` is meaningful)
+
     function startAutoNext() {
-      // Guard: don't start if already running, cancelled, or no next episode
-      if (state.autoNextCancelled || state.autoNextTimer) return;
+      // Never start twice
+      if (state.autoNextTimer) return;
+      if (state.autoNextCancelled) return;
       if (state.queueIdx < 0 || state.queueIdx >= state.queue.length - 1) return;
-      // Guard: only start near end (or when video actually ended)
-      if (Number.isFinite(video.duration) && video.duration > 0) {
-        const remaining = video.duration - video.currentTime;
-        if (remaining > 12 && !video.ended) return;
-      }
-      state.autoNextTriggered = true;
+      const triggerIdx = state.queueIdx;
       state.autoNextRemaining = 8;
       const card = document.getElementById('autoNextCard'), txt = document.getElementById('autoNextText');
       txt.textContent = `Next episode in ${state.autoNextRemaining}s`;
       card.classList.add('show');
-      const triggerIdx = state.queueIdx;
       state.autoNextTimer = setInterval(() => {
+        // Abort if the user changed episodes manually mid-countdown
+        if (state.queueIdx !== triggerIdx) {
+          clearInterval(state.autoNextTimer);
+          state.autoNextTimer = null;
+          card.classList.remove('show');
+          return;
+        }
         state.autoNextRemaining -= 1;
         if (state.autoNextRemaining <= 0) {
           clearInterval(state.autoNextTimer);
           state.autoNextTimer = null;
-          document.getElementById('autoNextCard').classList.remove('show');
-          // Only advance if we're still on the same episode (no manual change)
+          card.classList.remove('show');
           if (state.queueIdx === triggerIdx) playNextEpisode();
         } else {
           txt.textContent = `Next episode in ${state.autoNextRemaining}s`;
@@ -1115,12 +1118,12 @@
     function playQueueIndex(idx) {
       const entry = state.queue[idx];
       if (!entry) return;
-      // Clear any pending auto-next BEFORE changing index to prevent stale intervals firing
+      // Hard-reset all auto-next bookkeeping BEFORE switching episodes
       clearInterval(state.autoNextTimer);
       state.autoNextTimer = null;
       state.autoNextRemaining = 0;
       state.autoNextCancelled = false;
-      state.autoNextTriggered = false;
+      autoNextArmed = false;
       document.getElementById('autoNextCard').classList.remove('show');
 
       state.queueIdx = idx;
@@ -1129,7 +1132,6 @@
       loadCurrentStream();
     }
     function playNextEpisode() {
-      // Prevent advancing past the end
       if (state.queueIdx + 1 >= state.queue.length) return;
       playQueueIndex(state.queueIdx + 1);
     }
@@ -1150,7 +1152,7 @@
     async function loadCurrentStream() {
       updateQueueButtons(); state.triedStreams.clear();
       state.adDoneForStream = false; state.adPlaying = false;
-      state.autoNextTriggered = false;
+      autoNextArmed = false; // new episode must start playing before `ended` is allowed to arm auto-next
       stage.classList.remove('ad-playing');
       destroyImaManager();
 
@@ -1289,22 +1291,32 @@
     }
 
     const playSvg = '<path d="M8 5v14l11-7z"/>', pauseSvg = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
-    video.addEventListener('play', () => { document.getElementById('playPauseIcon').innerHTML = pauseSvg; resetHideTimer(); });
-    video.addEventListener('pause', () => { document.getElementById('playPauseIcon').innerHTML = playSvg; clearTimeout(state.hideTimer); if (!state.adPlaying) stage.classList.add('controls-visible'); });
+    video.addEventListener('play', () => {
+      document.getElementById('playPauseIcon').innerHTML = pauseSvg;
+      resetHideTimer();
+    });
+    video.addEventListener('pause', () => {
+      document.getElementById('playPauseIcon').innerHTML = playSvg;
+      clearTimeout(state.hideTimer);
+      if (!state.adPlaying) stage.classList.add('controls-visible');
+    });
     ['loadeddata','canplay','playing','pause','ended'].forEach(ev => video.addEventListener(ev, () => { if (!state.adPlaying) setBuffering(false); }));
     video.addEventListener('waiting', () => { if (!video.paused && !state.adPlaying) setBuffering(true, 'Buffering...'); });
-    video.addEventListener('ended', startAutoNext);
+
+    // Mark the episode as armed once it has genuinely started playing. This guarantees
+    // that the `ended` event we react to belongs to actual playback, not a failed load.
+    video.addEventListener('playing', () => { autoNextArmed = true; }, { passive: true });
+
+    // The ONLY trigger for auto-next is the natural end of the video.
+    video.addEventListener('ended', () => {
+      if (!autoNextArmed) return;
+      autoNextArmed = false;
+      startAutoNext();
+    });
 
     let lastSave = 0;
     video.addEventListener('timeupdate', () => {
       updateTimeUI(); renderCaptionCue();
-      // Trigger auto-next once when close to end (only if near actual end)
-      if (Number.isFinite(video.duration) && video.duration > 30) {
-        const remaining = video.duration - video.currentTime;
-        if (remaining <= 10 && remaining > 0 && !state.autoNextTriggered) {
-          startAutoNext();
-        }
-      }
       const now = Date.now();
       if (!state.link || now - lastSave < 4000) return;
       lastSave = now;
