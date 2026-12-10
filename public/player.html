@@ -471,7 +471,7 @@
       resizeIdx: 0, showRemaining: false, locked: false, userExitedFs: false,
       adPlaying: false, adDoneForStream: false,
       hideTimer: null, toastTimer: null, osdTimer: null, sleepTimer: null,
-      autoNextTimer: null, autoNextRemaining: 0, autoNextCancelled: false, isDraggingSeek: false,
+      autoNextTimer: null, autoNextRemaining: 0, autoNextCancelled: false, autoNextTriggered: false, isDraggingSeek: false,
     };
 
     const stage = document.getElementById('playerStage'), video = document.getElementById('videoEl');
@@ -1070,19 +1070,41 @@
       `);
     }
 
-    /* AUTO-NEXT */
+    /* ============ AUTO-NEXT (FIXED) ============ */
     function startAutoNext() {
-      if (state.autoNextCancelled || state.queueIdx < 0 || state.queueIdx >= state.queue.length - 1 || state.autoNextTimer) return;
+      // Guard: don't start if already running, cancelled, or no next episode
+      if (state.autoNextCancelled || state.autoNextTimer) return;
+      if (state.queueIdx < 0 || state.queueIdx >= state.queue.length - 1) return;
+      // Guard: only start near end (or when video actually ended)
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        const remaining = video.duration - video.currentTime;
+        if (remaining > 12 && !video.ended) return;
+      }
+      state.autoNextTriggered = true;
       state.autoNextRemaining = 8;
       const card = document.getElementById('autoNextCard'), txt = document.getElementById('autoNextText');
-      txt.textContent = `Next episode in ${state.autoNextRemaining}s`; card.classList.add('show');
+      txt.textContent = `Next episode in ${state.autoNextRemaining}s`;
+      card.classList.add('show');
+      const triggerIdx = state.queueIdx;
       state.autoNextTimer = setInterval(() => {
         state.autoNextRemaining -= 1;
-        if (state.autoNextRemaining <= 0) { cancelAutoNext(); playNextEpisode(); }
-        else txt.textContent = `Next episode in ${state.autoNextRemaining}s`;
+        if (state.autoNextRemaining <= 0) {
+          clearInterval(state.autoNextTimer);
+          state.autoNextTimer = null;
+          document.getElementById('autoNextCard').classList.remove('show');
+          // Only advance if we're still on the same episode (no manual change)
+          if (state.queueIdx === triggerIdx) playNextEpisode();
+        } else {
+          txt.textContent = `Next episode in ${state.autoNextRemaining}s`;
+        }
       }, 1000);
     }
-    function cancelAutoNext() { clearInterval(state.autoNextTimer); state.autoNextTimer = null; state.autoNextCancelled = true; document.getElementById('autoNextCard').classList.remove('show'); }
+    function cancelAutoNext() {
+      clearInterval(state.autoNextTimer);
+      state.autoNextTimer = null;
+      state.autoNextCancelled = true;
+      document.getElementById('autoNextCard').classList.remove('show');
+    }
 
     /* STREAM LOADER */
     function updateQueueButtons() {
@@ -1093,12 +1115,24 @@
     function playQueueIndex(idx) {
       const entry = state.queue[idx];
       if (!entry) return;
-      cancelAutoNext(); state.autoNextCancelled = false; state.queueIdx = idx;
+      // Clear any pending auto-next BEFORE changing index to prevent stale intervals firing
+      clearInterval(state.autoNextTimer);
+      state.autoNextTimer = null;
+      state.autoNextRemaining = 0;
+      state.autoNextCancelled = false;
+      state.autoNextTriggered = false;
+      document.getElementById('autoNextCard').classList.remove('show');
+
+      state.queueIdx = idx;
       state.provider = entry.provider; state.link = entry.link; state.type = entry.type; state.title = entry.title; state.sub = entry.sub || '';
       history.replaceState(null, '', `/player.html?${new URLSearchParams({ provider: state.provider, link: state.link, type: state.type, title: state.title, sub: state.sub, idx: String(idx) }).toString()}`);
       loadCurrentStream();
     }
-    function playNextEpisode() { if (state.queueIdx + 1 < state.queue.length) playQueueIndex(state.queueIdx + 1); }
+    function playNextEpisode() {
+      // Prevent advancing past the end
+      if (state.queueIdx + 1 >= state.queue.length) return;
+      playQueueIndex(state.queueIdx + 1);
+    }
 
     async function api(path) {
       const r = await fetch(`${path}${path.includes('?') ? '&' : '?'}source=${encodeURIComponent(state.source)}`);
@@ -1116,6 +1150,7 @@
     async function loadCurrentStream() {
       updateQueueButtons(); state.triedStreams.clear();
       state.adDoneForStream = false; state.adPlaying = false;
+      state.autoNextTriggered = false;
       stage.classList.remove('ad-playing');
       destroyImaManager();
 
@@ -1263,7 +1298,13 @@
     let lastSave = 0;
     video.addEventListener('timeupdate', () => {
       updateTimeUI(); renderCaptionCue();
-      if (Number.isFinite(video.duration) && video.duration > 30 && video.duration - video.currentTime <= 10) startAutoNext();
+      // Trigger auto-next once when close to end (only if near actual end)
+      if (Number.isFinite(video.duration) && video.duration > 30) {
+        const remaining = video.duration - video.currentTime;
+        if (remaining <= 10 && remaining > 0 && !state.autoNextTriggered) {
+          startAutoNext();
+        }
+      }
       const now = Date.now();
       if (!state.link || now - lastSave < 4000) return;
       lastSave = now;
