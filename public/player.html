@@ -502,6 +502,14 @@
     const getStore = (k, def = {}) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch { return def; } };
     const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
+    // Stable short key matching details.html's adKeyFor(entry)
+    function adKeyFor(provider, link) {
+      try {
+        const raw = String(provider || '') + '|' + String(link || '');
+        return btoa(unescape(encodeURIComponent(raw))).replace(/=+$/, '').slice(0, 24);
+      } catch { return ''; }
+    }
+
     /* ================================================================
        GOOGLE IMA VAST PRE-ROLL
        - dedicated ad <video> element (no contention with content video)
@@ -1430,7 +1438,21 @@
         };
         state.streams = (streams || []).slice().sort((a, b) => rank(a) - rank(b) || qPref(a) - qPref(b));
         if (!state.streams.length) { setBuffering(false); document.getElementById('playerStatus').textContent = 'No streams returned'; return; }
-        playPreRollAd(() => selectStream(0));
+
+        // ==== KEY CHANGE: skip pre-roll when the standalone ad.html already played ====
+        const adKey = adKeyFor(state.provider, state.link);
+        let adAlreadyPlayed = false;
+        try { adAlreadyPlayed = sessionStorage.getItem('denzkie_ad_played_' + adKey) === '1'; } catch {}
+
+        if (adAlreadyPlayed) {
+          // Consume the flag so a manual reload can still show an ad if desired
+          try { sessionStorage.removeItem('denzkie_ad_played_' + adKey); } catch {}
+          state.adDoneForStream = true;
+          console.log('[ads] pre-roll already played on ad.html — going straight to content');
+          selectStream(0);
+        } else {
+          playPreRollAd(() => selectStream(0));
+        }
       } catch (e) { setBuffering(false); document.getElementById('playerStatus').textContent = `Error: ${e.message}`; }
     }
 
