@@ -460,8 +460,7 @@
     // --- AD CONFIG ---
     // Real HilltopAds VAST tag (zone #7716805). It is wrapped through /api/vast
     // so the backend can fix the VAST namespace and add CORS headers.
-    const RAW_VAST_URL = 'https://vapid-size.com/dxm/F.zBdcGTN/v/ZwGOUd/AeRmj9ruRZvUKldk/P/TDc/3iMiT/YU4QMpDVUNtaNPzPcMx/NcjOgAw/O_Qx';
-    const VAST_TAG_URL = '/api/vast?url=' + encodeURIComponent(RAW_VAST_URL);
+    const VAST_TAG_URL = 'https://pubads.g.doubleclick.net/gampad/ads?sz=640x480&iu=/124319096/external/single_ad_samples&ciu_szs=300x250&impl=s&gdfp_req=1&env=vp&output=vast&unviewed_position_start=1&cust_params=deployment%3Ddevsite%26sample_ct%3Dlinear&correlator=';
 
     // Optional: if HilltopAds gives you a plain mp4 ad, put it here as a fallback.
     const FALLBACK_VIDEO_AD_URL = '';
