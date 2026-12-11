@@ -456,7 +456,16 @@
 
   <script>
     const DEFAULT_SOURCE = 'https://github.com/vegatv0127/vegatv-providers';
-    const VAST_TAG_URL = 'https://youradexchange.com/video/select.php?r=12543114';
+
+    // --- AD CONFIG ---
+    // Put your real VAST tag here (must return <VAST> XML).
+    const VAST_TAG_URL = 'https://vapid-size.com/d.m/Ftzvd/GGNlvuZNGPUp/KelmX9xu/ZJU_lFkpPET/ce3jMZTeY/4GM/D_UttgNlzGcJxDN/j/gCwWOxQr';
+
+    // OPTIONAL: if your network only gives a direct video file (mp4/webm), put it here.
+    // It will be used as a fallback "ad" when VAST fails. Leave '' to disable.
+    const FALLBACK_VIDEO_AD_URL = '';
+    const AD_MAX_WAIT_MS = 6000;
+
     const qp = new URLSearchParams(location.search);
     const savedQueue = (() => { try { return JSON.parse(sessionStorage.getItem('denzkie_player_queue') || 'null'); } catch { return null; } })();
     const DEFAULT_CAP = { font: 'system-ui, -apple-system, sans-serif', fontSize: 18, color: '#FFFFFF', bgColor: '#000000', bgOpacity: 0.65, location: 'bottom', speed: 1.0 };
@@ -504,11 +513,15 @@
       imaLoadTimer = null;
       const done = imaOnComplete;
       imaOnComplete = null;
+      const wasPlaying = state.adPlaying;
       state.adPlaying = false;
       state.adDoneForStream = true;
       stage.classList.remove('ad-playing');
       destroyImaManager();
-      if (typeof done === 'function') done();
+      if (typeof done === 'function') {
+        if (wasPlaying) done();
+        else playFallbackVideoAd(done);
+      }
     }
 
     function resizeImaAds() {
@@ -567,21 +580,71 @@
       }
     }
 
-    function playPreRollAd(onDone) {
-      if (state.adDoneForStream || !VAST_TAG_URL || !initImaSdkOnce()) {
+    async function isLikelyVast(url) {
+      try {
+        const res = await fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' });
+        if (!res.ok) return false;
+        const txt = (await res.text()).slice(0, 4000);
+        return /<VAST[\s>]/i.test(txt);
+      } catch {
+        return null; // CORS blocked — let IMA try anyway
+      }
+    }
+
+    function playFallbackVideoAd(onDone) {
+      if (!FALLBACK_VIDEO_AD_URL) { onDone(); return; }
+      state.adPlaying = true;
+      stage.classList.add('ad-playing');
+      setBuffering(false);
+
+      const adVid = document.createElement('video');
+      adVid.src = FALLBACK_VIDEO_AD_URL;
+      adVid.autoplay = true;
+      adVid.playsInline = true;
+      adVid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:41;';
+      adContainer.innerHTML = '';
+      adContainer.appendChild(adVid);
+
+      const cleanup = () => {
+        state.adPlaying = false;
+        stage.classList.remove('ad-playing');
+        adContainer.innerHTML = '';
         state.adDoneForStream = true;
         onDone();
+      };
+      adVid.addEventListener('ended', cleanup, { once: true });
+      adVid.addEventListener('error', cleanup, { once: true });
+      setTimeout(cleanup, 30000); // hard cap
+      adVid.play().catch(cleanup);
+    }
+
+    async function playPreRollAd(onDone) {
+      if (state.adDoneForStream || !VAST_TAG_URL) {
+        state.adDoneForStream = true; onDone(); return;
+      }
+
+      setBuffering(true, 'Checking ad...');
+      const vastOk = await isLikelyVast(VAST_TAG_URL);
+      if (vastOk === false) {
+        console.warn('[ads] URL does not look like VAST XML, using fallback');
+        playFallbackVideoAd(onDone);
         return;
       }
+
+      if (!initImaSdkOnce()) {
+        playFallbackVideoAd(onDone);
+        return;
+      }
+
       destroyImaManager();
-      imaOnComplete = onDone;
+      imaOnComplete = () => {
+        if (!state.adPlaying) playFallbackVideoAd(onDone);
+        else onDone();
+      };
       setBuffering(true, 'Loading ad...');
 
       try {
-        if (!imaContainerReady) {
-          imaDisplayContainer.initialize();
-          imaContainerReady = true;
-        }
+        if (!imaContainerReady) { imaDisplayContainer.initialize(); imaContainerReady = true; }
         imaAdsLoader.contentComplete();
         const req = new google.ima.AdsRequest();
         req.adTagUrl = VAST_TAG_URL;
@@ -594,8 +657,11 @@
 
         clearTimeout(imaLoadTimer);
         imaLoadTimer = setTimeout(() => {
-          if (!state.adPlaying) finishPreRoll();
-        }, 6000);
+          if (!state.adPlaying) {
+            console.warn('[ads] IMA timeout, using fallback');
+            finishPreRoll();
+          }
+        }, AD_MAX_WAIT_MS);
 
         imaAdsLoader.requestAds(req);
       } catch {
