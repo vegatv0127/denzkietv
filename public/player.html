@@ -458,13 +458,14 @@
     const DEFAULT_SOURCE = 'https://github.com/vegatv0127/vegatv-providers';
 
     // --- AD CONFIG ---
-    // Put your real VAST tag here (must return <VAST> XML).
-    const VAST_TAG_URL = 'https://vapid-size.com/d.m/Ftzvd/GGNlvuZNGPUp/KelmX9xu/ZJU_lFkpPET/ce3jMZTeY/4GM/D_UttgNlzGcJxDN/j/gCwWOxQr';
+    // Real HilltopAds VAST tag (zone #7716805). It is wrapped through /api/vast
+    // so the backend can fix the VAST namespace and add CORS headers.
+    const RAW_VAST_URL = 'https://vapid-size.com/dxm/F.zBdcGTN/v/ZwGOUd/AeRmj9ruRZvUKldk/P/TDc/3iMiT/YU4QMpDVUNtaNPzPcMx/NcjOgAw/O_Qx';
+    const VAST_TAG_URL = '/api/vast?url=' + encodeURIComponent(RAW_VAST_URL);
 
-    // OPTIONAL: if your network only gives a direct video file (mp4/webm), put it here.
-    // It will be used as a fallback "ad" when VAST fails. Leave '' to disable.
+    // Optional: if HilltopAds gives you a plain mp4 ad, put it here as a fallback.
     const FALLBACK_VIDEO_AD_URL = '';
-    const AD_MAX_WAIT_MS = 6000;
+    const AD_MAX_WAIT_MS = 8000;
 
     const qp = new URLSearchParams(location.search);
     const savedQueue = (() => { try { return JSON.parse(sessionStorage.getItem('denzkie_player_queue') || 'null'); } catch { return null; } })();
@@ -545,7 +546,10 @@
             renderSettings.restoreCustomPlaybackStateOnAdBreakComplete = true;
             imaAdsManager = event.getAdsManager(video, renderSettings);
 
-            imaAdsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, finishPreRoll);
+            imaAdsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, e => {
+              console.warn('[ads] AD_ERROR', e.getError && e.getError());
+              finishPreRoll();
+            });
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_PAUSE_REQUESTED, () => {
               state.adPlaying = true;
               stage.classList.add('ad-playing');
@@ -568,26 +572,20 @@
             const vm = isFullscreen() ? google.ima.ViewMode.FULLSCREEN : google.ima.ViewMode.NORMAL;
             imaAdsManager.init(stage.clientWidth || window.innerWidth, stage.clientHeight || window.innerHeight, vm);
             imaAdsManager.start();
-          } catch {
+          } catch (err) {
+            console.error('[ads] init failed', err);
             finishPreRoll();
           }
         }, false);
 
-        imaAdsLoader.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, finishPreRoll, false);
+        imaAdsLoader.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, e => {
+          console.warn('[ads] loader AD_ERROR', e.getError && e.getError());
+          finishPreRoll();
+        }, false);
         return true;
-      } catch {
+      } catch (e) {
+        console.error('[ads] initImaSdkOnce failed', e);
         return false;
-      }
-    }
-
-    async function isLikelyVast(url) {
-      try {
-        const res = await fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' });
-        if (!res.ok) return false;
-        const txt = (await res.text()).slice(0, 4000);
-        return /<VAST[\s>]/i.test(txt);
-      } catch {
-        return null; // CORS blocked — let IMA try anyway
       }
     }
 
@@ -614,7 +612,7 @@
       };
       adVid.addEventListener('ended', cleanup, { once: true });
       adVid.addEventListener('error', cleanup, { once: true });
-      setTimeout(cleanup, 30000); // hard cap
+      setTimeout(cleanup, 30000);
       adVid.play().catch(cleanup);
     }
 
@@ -623,15 +621,8 @@
         state.adDoneForStream = true; onDone(); return;
       }
 
-      setBuffering(true, 'Checking ad...');
-      const vastOk = await isLikelyVast(VAST_TAG_URL);
-      if (vastOk === false) {
-        console.warn('[ads] URL does not look like VAST XML, using fallback');
-        playFallbackVideoAd(onDone);
-        return;
-      }
-
       if (!initImaSdkOnce()) {
+        console.warn('[ads] IMA SDK unavailable');
         playFallbackVideoAd(onDone);
         return;
       }
@@ -658,13 +649,14 @@
         clearTimeout(imaLoadTimer);
         imaLoadTimer = setTimeout(() => {
           if (!state.adPlaying) {
-            console.warn('[ads] IMA timeout, using fallback');
+            console.warn('[ads] IMA timeout');
             finishPreRoll();
           }
         }, AD_MAX_WAIT_MS);
 
         imaAdsLoader.requestAds(req);
-      } catch {
+      } catch (e) {
+        console.error('[ads] requestAds failed', e);
         finishPreRoll();
       }
     }
@@ -1143,10 +1135,9 @@
     }
 
     /* ============ AUTO-NEXT (only starts after video truly ends) ============ */
-    let autoNextArmed = false; // true once the current episode is playing content (so `ended` is meaningful)
+    let autoNextArmed = false;
 
     function startAutoNext() {
-      // Never start twice
       if (state.autoNextTimer) return;
       if (state.autoNextCancelled) return;
       if (state.queueIdx < 0 || state.queueIdx >= state.queue.length - 1) return;
@@ -1156,7 +1147,6 @@
       txt.textContent = `Next episode in ${state.autoNextRemaining}s`;
       card.classList.add('show');
       state.autoNextTimer = setInterval(() => {
-        // Abort if the user changed episodes manually mid-countdown
         if (state.queueIdx !== triggerIdx) {
           clearInterval(state.autoNextTimer);
           state.autoNextTimer = null;
@@ -1190,7 +1180,6 @@
     function playQueueIndex(idx) {
       const entry = state.queue[idx];
       if (!entry) return;
-      // Hard-reset all auto-next bookkeeping BEFORE switching episodes
       clearInterval(state.autoNextTimer);
       state.autoNextTimer = null;
       state.autoNextRemaining = 0;
@@ -1224,7 +1213,7 @@
     async function loadCurrentStream() {
       updateQueueButtons(); state.triedStreams.clear();
       state.adDoneForStream = false; state.adPlaying = false;
-      autoNextArmed = false; // new episode must start playing before `ended` is allowed to arm auto-next
+      autoNextArmed = false;
       stage.classList.remove('ad-playing');
       destroyImaManager();
 
@@ -1375,11 +1364,7 @@
     ['loadeddata','canplay','playing','pause','ended'].forEach(ev => video.addEventListener(ev, () => { if (!state.adPlaying) setBuffering(false); }));
     video.addEventListener('waiting', () => { if (!video.paused && !state.adPlaying) setBuffering(true, 'Buffering...'); });
 
-    // Mark the episode as armed once it has genuinely started playing. This guarantees
-    // that the `ended` event we react to belongs to actual playback, not a failed load.
     video.addEventListener('playing', () => { autoNextArmed = true; }, { passive: true });
-
-    // The ONLY trigger for auto-next is the natural end of the video.
     video.addEventListener('ended', () => {
       if (!autoNextArmed) return;
       autoNextArmed = false;
