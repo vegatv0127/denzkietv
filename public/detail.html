@@ -190,14 +190,12 @@
       from { opacity: 0; transform: scale(0.92) translateY(8px); }
       to   { opacity: 1; transform: scale(1) translateY(0); }
     }
-    /* Top accent glow line */
     .notice-card::before {
       content: "";
       position: absolute; top: 0; left: 20%; right: 20%; height: 1.5px;
       background: linear-gradient(90deg, transparent, var(--m3-primary), transparent);
       opacity: 0.85;
     }
-    /* Soft radial glow behind the icon */
     .notice-card::after {
       content: "";
       position: absolute; top: -80px; left: 50%; transform: translateX(-50%);
@@ -594,14 +592,46 @@
       document.body.style.overflow = '';
     }
 
+    // Stable short key so player.html knows the ad already played for this entry
+    function adKeyFor(entry) {
+      try {
+        const raw = String(entry.provider || '') + '|' + String(entry.link || '');
+        return btoa(unescape(encodeURIComponent(raw))).replace(/=+$/, '').slice(0, 24);
+      } catch { return ''; }
+    }
+
     function proceedToPlayer() {
       const idx = pendingPlayIdx;
       closePlayNotice();
       if (idx === null) return;
       const entry = state.currentQueue[idx];
       if (!entry) return;
+
       try { sessionStorage.setItem('denzkie_player_queue', JSON.stringify({ backUrl: location.href, items: state.currentQueue })); } catch {}
-      location.href = `/player.html?${new URLSearchParams({ provider: entry.provider, link: entry.link, type: entry.type, title: entry.title, sub: entry.sub || '', idx: String(idx) }).toString()}`;
+
+      // Build the player URL
+      const playerUrl = `/player.html?${new URLSearchParams({
+        provider: entry.provider, link: entry.link, type: entry.type,
+        title: entry.title, sub: entry.sub || '', idx: String(idx)
+      }).toString()}`;
+
+      const adKey = adKeyFor(entry);
+
+      // Skip ad page entirely if it already played for this entry in this tab
+      let alreadyPlayed = false;
+      try { alreadyPlayed = sessionStorage.getItem('denzkie_ad_played_' + adKey) === '1'; } catch {}
+
+      if (alreadyPlayed) {
+        location.href = playerUrl;
+        return;
+      }
+
+      // Route through the dedicated ad page first.
+      // ad.html plays the VAST pre-roll, then location.replace()s to next.
+      location.href = `/ad.html?${new URLSearchParams({
+        next: playerUrl,
+        k: adKey
+      }).toString()}`;
     }
 
     document.addEventListener('keydown', e => {
