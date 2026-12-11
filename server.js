@@ -281,6 +281,52 @@ app.get('/api/img', async (req, res) => {
   }
 });
 
+// ─── VAST PROXY (ADDED) ─────────────────────────────────────
+// Fetches a VAST tag server-side, fixes HilltopAds' broken namespace,
+// and returns it with CORS headers so Google IMA can consume it.
+app.get('/api/vast', async (req, res) => {
+  try {
+    const target = String(req.query.url || '');
+    if (!/^https?:\/\//i.test(target)) return res.status(400).send('Invalid VAST URL');
+
+    const upstream = await axios.get(target, {
+      timeout: 15000,
+      responseType: 'text',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; IMA/1.0)',
+        'Accept': 'application/vnd.ads.vast+xml, application/xml;q=0.9, */*;q=0.1',
+        'Referer': req.headers.referer || '',
+      },
+      validateStatus: () => true,
+    });
+
+    if (upstream.status >= 400) {
+      return res.status(upstream.status).send('upstream ' + upstream.status);
+    }
+
+    let xml = typeof upstream.data === 'string' ? upstream.data : String(upstream.data || '');
+    if (!/<VAST[\s>]/i.test(xml)) {
+      console.error('[vast] upstream not XML:', xml.slice(0, 200));
+      return res.status(502).send('upstream is not VAST');
+    }
+
+    // Fix the broken namespace HilltopAds sends
+    xml = xml.replace(
+      /xmlns="http:\/\/www\.w3\.org\/2001\/XMLSchema(-instance)?"/g,
+      'xmlns="http://www.ima.com/vast/3.0"'
+    );
+
+    res.setHeader('Content-Type', 'application/vnd.ads.vast+xml; charset=utf-8');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(xml);
+  } catch (err) {
+    console.error('[vast proxy error]', err.message);
+    res.status(500).send('vast proxy error: ' + err.message);
+  }
+});
+// ─── END VAST PROXY ─────────────────────────────────────────
+
 app.all('/api/proxy', async (req, res) => {
   const ac = new AbortController();
   let upstreamStream = null;
