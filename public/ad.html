@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Advertisement — Denzkie TV</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <script src="https://imasdk.googleapis.com/js/sdkloader/ima3.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; background: #000; color: #fff; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      user-select: none;
+    }
+    .ad-stage { position: relative; width: 100vw; height: 100dvh; background: #000; overflow: hidden; }
+    #adVideoEl {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: contain; background: #000; display: block;
+    }
+    #adContainer {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      z-index: 40; background: transparent;
+    }
+
+    .ad-status {
+      position: absolute; inset: 0; z-index: 20;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      background: #000; transition: opacity 0.3s ease;
+    }
+    .ad-status.hidden { opacity: 0; pointer-events: none; }
+    .ad-spinner {
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 3.5px solid rgba(255,255,255,0.18); border-top-color: #fff;
+      animation: spin 0.75s linear infinite;
+    }
+    .ad-status-text { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.82); text-align: center; padding: 0 24px; line-height: 1.4; }
+    .ad-status-sub { font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 4px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Premium hint pill shown over the ad */
+    .ad-hint {
+      position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%);
+      z-index: 45; display: none; align-items: center; gap: 8px;
+      max-width: calc(100vw - 32px);
+      padding: 10px 16px; border-radius: 14px;
+      background: rgba(18, 18, 22, 0.82); border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      font-size: 12.5px; font-weight: 600; line-height: 1.4; text-align: center;
+      color: #fff; white-space: normal;
+    }
+    .ad-hint.show { display: inline-flex; }
+    .ad-hint strong { color: var(--m3-primary, #fff); font-weight: 800; }
+
+    .ad-skip-note {
+      position: absolute; right: 14px; top: 14px; z-index: 46;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.18);
+      font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.85);
+      display: none;
+    }
+    .ad-skip-note.show { display: inline-block; }
+  </style>
+</head>
+<body>
+  <div class="ad-stage" id="adStage">
+    <video id="adVideoEl" playsinline></video>
+    <div id="adContainer"></div>
+
+    <div class="ad-status" id="adStatus">
+      <div class="ad-spinner"></div>
+      <div class="ad-status-text" id="adStatusText">Preparing your video…</div>
+      <div class="ad-status-sub" id="adStatusSub">Ads keep Denzkie TV free.</div>
+    </div>
+
+    <div class="ad-hint" id="adHint">
+      Let the Ads Finish — Your Video will Play at the End, or Click <strong>Skip AD</strong>
+    </div>
+    <div class="ad-skip-note" id="adSkipNote">You can skip in a few seconds</div>
+  </div>
+
+  <script>
+    /* ------------------------------------------------------------------
+       ad.html
+       Standalone ad page. Plays one VAST pre-roll, then navigates to the
+       player URL passed in ?next=. Never leaves an ad running in the
+       background — every exit path calls navigateToPlayer().
+       ------------------------------------------------------------------ */
+
+    const VAST_TAG_URL = 'https://vapid-size.com/d.mBFVzAduGoNWvgZPGnUB/ueLmP9qu/ZzU/lNkmPZT/c/3SMwTZYY4YMvDKUStJNpzJc/x/NLjsg_w/OFSrZIsLaeW/1PpZd-DJ0Bxy';
+
+    const AD_MAX_WAIT_MS = 6000;     // max time to wait for LOADED
+    const AD_START_GRACE_MS = 3000;  // LOADED but never STARTED → skip
+    const AD_HARD_CAP_MS = 90000;    // absolute cap — never trap the user
+
+    const qp = new URLSearchParams(location.search);
+    const nextUrl = qp.get('next') || '/';
+    const vastUrl = qp.get('vast') || VAST_TAG_URL;
+    const adKey = qp.get('k') || '';
+
+    const adStage = document.getElementById('adStage');
+    const adVideoEl = document.getElementById('adVideoEl');
+    const adContainer = document.getElementById('adContainer');
+    const adStatus = document.getElementById('adStatus');
+    const adStatusText = document.getElementById('adStatusText');
+    const adStatusSub = document.getElementById('adStatusSub');
+    const adHint = document.getElementById('adHint');
+    const adSkipNote = document.getElementById('adSkipNote');
+
+    let adsManager = null;
+    let adsLoader = null;
+    let displayContainer = null;
+    let done = false;
+    let adStarted = false;
+    let loadTimer = null, startTimer = null, hardTimer = null;
+    let prefetchedXml = null;
+
+    function setStatus(text, sub) {
+      if (text) adStatusText.textContent = text;
+      if (sub !== undefined) adStatusSub.textContent = sub || '';
+    }
+
+    function navigateToPlayer(reason) {
+      if (done) return;
+      done = true;
+      console.log('[ad] leaving:', reason);
+      clearTimeout(loadTimer); clearTimeout(startTimer); clearTimeout(hardTimer);
+      try { if (adsManager) { adsManager.destroy(); adsManager = null; } } catch {}
+      try {
+        if (adKey) sessionStorage.setItem('denzkie_ad_played_' + adKey, '1');
+      } catch {}
+      // Use replace so the back button goes to details, not back into the ad
+      location.replace(nextUrl);
+    }
+
+    // Pre-fetch the VAST XML through the proxy so the on-page request is fast
+    async function prefetchVast() {
+      try {
+        const r = await fetch('/api/vast?url=' + encodeURIComponent(vastUrl));
+        if (r.ok) {
+          prefetchedXml = await r.text();
+          console.log('[ad] VAST prefetched');
+        }
+      } catch (e) { console.warn('[ad] prefetch failed', e); }
+    }
+
+    // Resolve the movie URL while the ad plays so player.html gets a cache hit.
+    // We never block on this — player.html will re-request if this fails.
+    async function warmStreamsInBackground() {
+      try {
+        const p = new URL(nextUrl, location.origin).searchParams;
+        const provider = p.get('provider'), link = p.get('link'), type = p.get('type') || 'movie';
+        if (!provider || !link) return;
+        const source = p.get('source') || localStorage.getItem('denzkie_source') || 'https://github.com/vegatv0127/vegatv-providers';
+        fetch(`/api/streams?source=${encodeURIComponent(source)}&provider=${encodeURIComponent(provider)}&link=${encodeURIComponent(link)}&type=${encodeURIComponent(type)}`,
+              { keepalive: true, credentials: 'same-origin' })
+          .then(() => console.log('[ad] streams warmed'))
+          .catch(() => {});
+      } catch {}
+    }
+
+    function showAdUi() {
+      adStatus.classList.add('hidden');
+      adHint.classList.add('show');
+      adSkipNote.classList.add('show');
+    }
+
+    function hideAdUi() {
+      adHint.classList.remove('show');
+      adSkipNote.classList.remove('show');
+    }
+
+    function initIma() {
+      return new Promise(resolve => {
+        const wait = setInterval(() => {
+          if (typeof google !== 'undefined' && google.ima) {
+            clearInterval(wait);
+            try {
+              google.ima.settings.setVpaidMode(google.ima.ImaSdkSettings.VpaidMode.DISABLED);
+              displayContainer = new google.ima.AdDisplayContainer(adContainer, adVideoEl);
+              adsLoader = new google.ima.AdsLoader(displayContainer);
+
+              adsLoader.addEventListener(google.ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, e => {
+                try {
+                  const rs = new google.ima.AdsRenderingSettings();
+                  rs.restoreCustomPlaybackStateOnAdBreakComplete = false; // we navigate away anyway
+                  adsManager = e.getAdsManager(adVideoEl, rs);
+
+                  adsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, ev => {
+                    console.warn('[ad] AD_ERROR', ev.getError && ev.getError());
+                    navigateToPlayer('ad-error');
+                  });
+                  adsManager.addEventListener(google.ima.AdEvent.Type.LOADED, () => {
+                    clearTimeout(loadTimer);
+                    clearTimeout(startTimer);
+                    startTimer = setTimeout(() => {
+                      if (!adStarted) navigateToPlayer('loaded-no-start');
+                    }, AD_START_GRACE_MS);
+                  });
+                  adsManager.addEventListener(google.ima.AdEvent.Type.STARTED, () => {
+                    clearTimeout(loadTimer);
+                    clearTimeout(startTimer);
+                    adStarted = true;
+                    showAdUi();
+                    applyVolume();
+                  });
+                  adsManager.addEventListener(google.ima.AdEvent.Type.SKIPPED, () => navigateToPlayer('skipped'));
+                  adsManager.addEventListener(google.ima.AdEvent.Type.COMPLETE, () => navigateToPlayer('complete'));
+                  adsManager.addEventListener(google.ima.AdEvent.Type.ALL_ADS_COMPLETED, () => navigateToPlayer('all-ads-completed'));
+                  adsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, () => navigateToPlayer('content-resume'));
+
+                  adsManager.init(adStage.clientWidth, adStage.clientHeight, google.ima.ViewMode.NORMAL);
+                  applyVolume();
+                  adsManager.start();
+                } catch (err) {
+                  console.error('[ad] manager init failed', err);
+                  navigateToPlayer('manager-init-failed');
+                }
+              }, false);
+
+              adsLoader.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, ev => {
+                console.warn('[ad] loader AD_ERROR', ev.getError && ev.getError());
+                navigateToPlayer('loader-error');
+              }, false);
+
+              // Hard cap — never trap the user even if IMA hangs
+              hardTimer = setTimeout(() => navigateToPlayer('hard-cap'), AD_HARD_CAP_MS);
+              // Hard load cap — if no LOADED within AD_MAX_WAIT_MS, skip
+              loadTimer = setTimeout(() => {
+                if (!adStarted) navigateToPlayer('timeout');
+              }, AD_MAX_WAIT_MS);
+
+              displayContainer.initialize();
+              const req = new google.ima.AdsRequest();
+              if (prefetchedXml) {
+                req.adsResponse = prefetchedXml;
+                console.log('[ad] using prefetched VAST');
+              } else {
+                req.adTagUrl = vastUrl;
+              }
+              req.linearAdSlotWidth = adStage.clientWidth;
+              req.linearAdSlotHeight = adStage.clientHeight;
+              req.nonLinearAdSlotWidth = adStage.clientWidth;
+              req.nonLinearAdSlotHeight = 150;
+              req.setAdWillAutoPlay(true);
+              req.setAdWillPlayMuted(false);
+              adsLoader.requestAds(req);
+              resolve(true);
+            } catch (e) {
+              console.error('[ad] init failed', e);
+              resolve(false);
+            }
+          }
+        }, 100);
+        setTimeout(() => { clearInterval(wait); resolve(false); }, 8000);
+      });
+    }
+
+    function applyVolume() {
+      try {
+        const saved = parseInt(localStorage.getItem('denzkie_volume') || '100', 10);
+        const pct = isNaN(saved) ? 100 : Math.max(0, Math.min(300, saved));
+        const vol = pct === 0 ? 0 : Math.min(1, pct / 100);
+        adVideoEl.muted = pct === 0;
+        adVideoEl.volume = vol;
+        if (adsManager) adsManager.setVolume(vol);
+      } catch {}
+    }
+
+    // Prime ad <video> for Safari audio (muted play inside user gesture, then restore)
+    adStage.addEventListener('pointerdown', () => {
+      try {
+        if (!adVideoEl.dataset.primed) {
+          adVideoEl.dataset.primed = '1';
+          const prev = adVideoEl.muted;
+          adVideoEl.muted = true;
+          adVideoEl.play().then(() => { adVideoEl.pause(); adVideoEl.muted = prev; }).catch(() => { adVideoEl.muted = prev; });
+        }
+      } catch {}
+    }, { once: true });
+
+    // Safety: if IMA fails to load the SDK at all, bail after 8s
+    setTimeout(() => {
+      if (!adStarted) navigateToPlayer('sdk-fallback');
+    }, 8000);
+
+    (async () => {
+      // Start both in parallel
+      await prefetchVast();
+      warmStreamsInBackground();
+      const ok = await initIma();
+      if (!ok) navigateToPlayer('sdk-unavailable');
+    })();
+  </script>
+</body>
+</html>
