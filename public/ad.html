@@ -60,12 +60,36 @@
       display: none;
     }
     .ad-skip-note.show { display: inline-block; }
+
+    /* ---- Back button (always visible so user can escape a frozen ad) ---- */
+    .ad-back-btn {
+      position: absolute; top: 14px; left: 14px; z-index: 60;
+      width: 44px; height: 44px; border-radius: 22px;
+      display: grid; place-items: center;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+      transition: background 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+      cursor: pointer;
+    }
+    .ad-back-btn:hover { background: rgba(0,0,0,0.72); border-color: rgba(255,255,255,0.32); }
+    .ad-back-btn:active { transform: scale(0.94); }
+    .ad-back-btn svg { pointer-events: none; }
   </style>
 </head>
 <body>
   <div class="ad-stage" id="adStage">
     <video id="adVideoEl" playsinline></video>
     <div id="adContainer"></div>
+
+    <!-- Always-visible escape hatch -->
+    <button class="ad-back-btn" id="adBackBtn" type="button" aria-label="Go back" title="Go back">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 18l-6-6 6-6"/>
+      </svg>
+    </button>
 
     <div class="ad-status" id="adStatus">
       <div class="ad-spinner"></div>
@@ -85,6 +109,7 @@
        Standalone ad page. Plays one VAST pre-roll, then navigates to the
        player URL passed in ?next=. Never leaves an ad running in the
        background — every exit path calls navigateToPlayer().
+       Includes a back button so a frozen ad can't trap the user.
        ------------------------------------------------------------------ */
 
     const VAST_TAG_URL = 'https://vapid-size.com/d.mBFVzAduGoNWvgZPGnUB/ueLmP9qu/ZzU/lNkmPZT/c/3SMwTZYY4YMvDKUStJNpzJc/x/NLjsg_w/OFSrZIsLaeW/1PpZd-DJ0Bxy';
@@ -106,6 +131,7 @@
     const adStatusSub = document.getElementById('adStatusSub');
     const adHint = document.getElementById('adHint');
     const adSkipNote = document.getElementById('adSkipNote');
+    const adBackBtn = document.getElementById('adBackBtn');
 
     let adsManager = null;
     let adsLoader = null;
@@ -132,6 +158,39 @@
       // Use replace so the back button goes to details, not back into the ad
       location.replace(nextUrl);
     }
+
+    // Back button: if the ad froze, don't wait for IMA — bail immediately.
+    // Return to wherever the user came from (details page) or home.
+    function goBackFromAd() {
+      if (done) return;
+      done = true;
+      console.log('[ad] user pressed back — aborting ad');
+      clearTimeout(loadTimer); clearTimeout(startTimer); clearTimeout(hardTimer);
+      try { if (adsManager) { adsManager.destroy(); adsManager = null; } } catch {}
+      // Do NOT mark the ad as played — they didn't watch it.
+      // That way if they try to play the same movie again, they get the ad.
+      let backUrl = '/';
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('denzkie_player_queue') || 'null');
+        if (saved && saved.backUrl) backUrl = saved.backUrl;
+      } catch {}
+      // Prefer history.back() when we came from another page on this site
+      try {
+        if (history.length > 1 && document.referrer && document.referrer.includes(location.host)) {
+          history.back();
+          // Fallback in case history.back() doesn't navigate (e.g. opened in new tab)
+          setTimeout(() => { if (!done) location.replace(backUrl); }, 300);
+          return;
+        }
+      } catch {}
+      location.replace(backUrl);
+    }
+
+    adBackBtn.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      goBackFromAd();
+    });
 
     // Pre-fetch the VAST XML through the proxy so the on-page request is fast
     async function prefetchVast() {
