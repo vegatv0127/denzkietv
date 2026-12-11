@@ -495,33 +495,55 @@
     const getStore = (k, def = {}) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch { return def; } };
     const setStore = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-    /* GOOGLE IMA VAST PRE-ROLL */
+    /* GOOGLE IMA VAST PRE-ROLL — hardened against tab-switch / background completion */
     let imaDisplayContainer = null, imaAdsLoader = null, imaAdsManager = null, imaContainerReady = false;
     let imaOnComplete = null, imaLoadTimer = null;
+    let imaRequestInFlight = false;
+    let imaAdStarted = false;
+    let imaFinishGuard = false;
 
     function destroyImaManager() {
       clearTimeout(imaLoadTimer);
       imaLoadTimer = null;
+      imaRequestInFlight = false;
+      imaAdStarted = false;
       if (imaAdsManager) {
         try { imaAdsManager.destroy(); } catch {}
         imaAdsManager = null;
       }
+      adContainer.innerHTML = '';
     }
 
-    function finishPreRoll() {
+    function finishPreRoll(reason = 'unknown') {
+      // Idempotent: multiple IMA events can fire this
+      if (imaFinishGuard) return;
+      imaFinishGuard = true;
+
       clearTimeout(imaLoadTimer);
       imaLoadTimer = null;
+
       const done = imaOnComplete;
       imaOnComplete = null;
-      const wasPlaying = state.adPlaying;
+      const didStart = imaAdStarted || state.adPlaying;
+
       state.adPlaying = false;
-      state.adDoneForStream = true;
       stage.classList.remove('ad-playing');
       destroyImaManager();
+
+      // Only resume content once
       if (typeof done === 'function') {
-        if (wasPlaying) done();
-        else playFallbackVideoAd(done);
+        if (didStart) {
+          // Ad actually rendered — resume content normally
+          done();
+        } else {
+          // Ad never started (timeout/error/backgrounded) — try fallback, else skip
+          playFallbackVideoAd(done);
+        }
       }
+
+      // Reset guard after a tick so a new stream load can request a new ad
+      setTimeout(() => { imaFinishGuard = false; }, 0);
+      console.log('[ads] finishPreRoll:', reason, 'didStart=', didStart);
     }
 
     function resizeImaAds() {
@@ -540,15 +562,17 @@
         imaAdsLoader = new google.ima.AdsLoader(imaDisplayContainer);
 
         imaAdsLoader.addEventListener(google.ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, event => {
+          if (imaFinishGuard) { try { event.getAdsManager(video).destroy(); } catch {} return; }
           try {
             const renderSettings = new google.ima.AdsRenderingSettings();
             renderSettings.restoreCustomPlaybackStateOnAdBreakComplete = true;
             imaAdsManager = event.getAdsManager(video, renderSettings);
 
-            imaAdsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, e => {
+            const onAdError = e => {
               console.warn('[ads] AD_ERROR', e.getError && e.getError());
-              finishPreRoll();
-            });
+              finishPreRoll('ad-error');
+            };
+            imaAdsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, onAdError);
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_PAUSE_REQUESTED, () => {
               state.adPlaying = true;
               stage.classList.add('ad-playing');
@@ -560,12 +584,13 @@
             });
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.STARTED, () => {
               clearTimeout(imaLoadTimer);
+              imaAdStarted = true;
               state.adPlaying = true;
               stage.classList.add('ad-playing');
               setBuffering(false);
             });
-            imaAdsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, finishPreRoll);
-            imaAdsManager.addEventListener(google.ima.AdEvent.Type.ALL_ADS_COMPLETED, finishPreRoll);
+            imaAdsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, () => finishPreRoll('content-resume'));
+            imaAdsManager.addEventListener(google.ima.AdEvent.Type.ALL_ADS_COMPLETED, () => finishPreRoll('all-ads-completed'));
 
             imaAdsManager.setVolume(state.volumePct === 0 ? 0 : Math.min(1, state.volumePct / 100));
             const vm = isFullscreen() ? google.ima.ViewMode.FULLSCREEN : google.ima.ViewMode.NORMAL;
@@ -573,14 +598,15 @@
             imaAdsManager.start();
           } catch (err) {
             console.error('[ads] init failed', err);
-            finishPreRoll();
+            finishPreRoll('init-failed');
           }
         }, false);
 
         imaAdsLoader.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, e => {
           console.warn('[ads] loader AD_ERROR', e.getError && e.getError());
-          finishPreRoll();
+          finishPreRoll('loader-error');
         }, false);
+
         return true;
       } catch (e) {
         console.error('[ads] initImaSdkOnce failed', e);
@@ -598,11 +624,14 @@
       adVid.src = FALLBACK_VIDEO_AD_URL;
       adVid.autoplay = true;
       adVid.playsInline = true;
+      adVid.muted = state.volumePct === 0;
       adVid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:41;';
       adContainer.innerHTML = '';
       adContainer.appendChild(adVid);
 
+      let cleaned = false;
       const cleanup = () => {
+        if (cleaned) return; cleaned = true;
         state.adPlaying = false;
         stage.classList.remove('ad-playing');
         adContainer.innerHTML = '';
@@ -620,6 +649,12 @@
         state.adDoneForStream = true; onDone(); return;
       }
 
+      // If a request is already in flight, chain onto it instead of double-requesting
+      if (imaRequestInFlight) {
+        imaOnComplete = onDone;
+        return;
+      }
+
       if (!initImaSdkOnce()) {
         console.warn('[ads] IMA SDK unavailable');
         playFallbackVideoAd(onDone);
@@ -627,38 +662,74 @@
       }
 
       destroyImaManager();
+      imaFinishGuard = false;
+      imaAdStarted = false;
       imaOnComplete = () => {
         if (!state.adPlaying) playFallbackVideoAd(onDone);
         else onDone();
       };
+      imaRequestInFlight = true;
       setBuffering(true, 'Loading ad...');
 
-      try {
-        if (!imaContainerReady) { imaDisplayContainer.initialize(); imaContainerReady = true; }
-        imaAdsLoader.contentComplete();
-        const req = new google.ima.AdsRequest();
-        req.adTagUrl = VAST_TAG_URL;
-        req.linearAdSlotWidth = stage.clientWidth || window.innerWidth;
-        req.linearAdSlotHeight = stage.clientHeight || window.innerHeight;
-        req.nonLinearAdSlotWidth = stage.clientWidth || window.innerWidth;
-        req.nonLinearAdSlotHeight = 150;
-        req.setAdWillAutoPlay(true);
-        req.setAdWillPlayMuted(state.volumePct === 0);
+      // Defer the actual request until the tab is visible.
+      // This is the key fix for "ad opens in another tab" → empty player.
+      const doRequest = () => {
+        if (document.hidden) {
+          // Wait for visibility; the ad tag will still be valid.
+          imaRequestInFlight = false;
+          const onVisible = () => {
+            document.removeEventListener('visibilitychange', onVisible);
+            playPreRollAd(onDone);
+          };
+          document.addEventListener('visibilitychange', onVisible, { once: true });
+          return;
+        }
 
-        clearTimeout(imaLoadTimer);
-        imaLoadTimer = setTimeout(() => {
-          if (!state.adPlaying) {
-            console.warn('[ads] IMA timeout');
-            finishPreRoll();
-          }
-        }, AD_MAX_WAIT_MS);
+        try {
+          if (!imaContainerReady) { imaDisplayContainer.initialize(); imaContainerReady = true; }
+          imaAdsLoader.contentComplete();
 
-        imaAdsLoader.requestAds(req);
-      } catch (e) {
-        console.error('[ads] requestAds failed', e);
-        finishPreRoll();
-      }
+          const req = new google.ima.AdsRequest();
+          req.adTagUrl = VAST_TAG_URL;
+          req.linearAdSlotWidth = stage.clientWidth || window.innerWidth;
+          req.linearAdSlotHeight = stage.clientHeight || window.innerHeight;
+          req.nonLinearAdSlotWidth = stage.clientWidth || window.innerWidth;
+          req.nonLinearAdSlotHeight = 150;
+          req.setAdWillAutoPlay(true);
+          req.setAdWillPlayMuted(state.volumePct === 0);
+
+          clearTimeout(imaLoadTimer);
+          imaLoadTimer = setTimeout(() => {
+            if (!state.adPlaying) {
+              console.warn('[ads] IMA timeout — skipping pre-roll');
+              finishPreRoll('timeout');
+            }
+          }, AD_MAX_WAIT_MS);
+
+          imaAdsLoader.requestAds(req);
+        } catch (e) {
+          console.error('[ads] requestAds failed', e);
+          imaRequestInFlight = false;
+          finishPreRoll('request-exception');
+        }
+      };
+
+      doRequest();
     }
+
+    // Pause the ad when the tab is hidden so it doesn't silently "complete"
+    // and leave the player in a half-initialized state on return.
+    document.addEventListener('visibilitychange', () => {
+      if (!imaAdsManager) return;
+      try {
+        if (document.hidden && state.adPlaying) {
+          imaAdsManager.pause();
+        } else if (!document.hidden && state.adPlaying) {
+          imaAdsManager.resume();
+          resizeImaAds();
+        }
+      } catch {}
+    });
 
     function applySavedSeed() {
       const p = (localStorage.getItem('denzkie_seed') || '#FFFFFF').toUpperCase();
@@ -1214,6 +1285,10 @@
       state.adDoneForStream = false; state.adPlaying = false;
       autoNextArmed = false;
       stage.classList.remove('ad-playing');
+
+      // Consume any pending IMA completion before tearing down, so we don't
+      // leak a stale onDone callback into the next stream load.
+      if (imaOnComplete) finishPreRoll('stream-reload');
       destroyImaManager();
 
       document.title = `${state.title} — Denzkie TV`;
