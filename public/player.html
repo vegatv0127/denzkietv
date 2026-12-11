@@ -283,7 +283,7 @@
 <body>
   <div class="player-stage controls-visible" id="playerStage">
     <video id="videoEl" playsinline autoplay></video>
-    <video id="adVideoEl" playsinline muted></video>
+    <video id="adVideoEl" playsinline></video>
     <div class="ad-container" id="adContainer"></div>
     <div class="scrim-layer"></div>
 
@@ -468,9 +468,9 @@
     const VAST_TAG_URL = 'https://vapid-size.com/d.mBFVzAduGoNWvgZPGnUB/ueLmP9qu/ZzU/lNkmPZT/c/3SMwTZYY4YMvDKUStJNpzJc/x/NLjsg_w/OFSrZIsLaeW/1PpZd-DJ0Bxy';
 
     const FALLBACK_VIDEO_AD_URL = '';
-    const AD_MAX_WAIT_MS = 5000;          // was 8000 — lower ceiling = less perceived lag
-    const AD_START_GRACE_MS = 2500;       // if LOADED but never STARTED, skip
-    const AD_PREFETCH_VAST = true;        // pre-fetch VAST XML during idle
+    const AD_MAX_WAIT_MS = 5000;
+    const AD_START_GRACE_MS = 2500;
+    const AD_PREFETCH_VAST = true;
 
     const qp = new URLSearchParams(location.search);
     const savedQueue = (() => { try { return JSON.parse(sessionStorage.getItem('denzkie_player_queue') || 'null'); } catch { return null; } })();
@@ -510,6 +510,8 @@
        - hls.js paused during ad so it yields bandwidth
        - AD_MAX_WAIT_MS lowered to 5s; LOADED-without-STARTED grace at 2.5s
        - optional VAST XML prefetch during idle
+       - ad audio unmuted + volume applied on LOADED and STARTED
+       - ad <video> primed with a muted user-gesture play for Safari audio
        ================================================================ */
     let imaDisplayContainer = null, imaAdsLoader = null, imaAdsManager = null, imaContainerReady = false;
     let imaOnComplete = null, imaLoadTimer = null, imaStartTimer = null;
@@ -519,6 +521,16 @@
     let imaVisibleRetry = null;
     let imaListenersAttached = false;
     let prefetchedVastXml = null;
+
+    // Apply the app's current volume state to the ad <video> and IMA manager.
+    function applyAdVolume() {
+      try {
+        const vol = state.volumePct === 0 ? 0 : Math.min(1, state.volumePct / 100);
+        adVideoEl.muted = state.volumePct === 0;
+        adVideoEl.volume = vol;
+        if (imaAdsManager) imaAdsManager.setVolume(vol);
+      } catch (e) { console.warn('[ads] volume apply failed', e); }
+    }
 
     function destroyImaManager(opts = {}) {
       clearTimeout(imaLoadTimer); imaLoadTimer = null;
@@ -536,7 +548,6 @@
       if (opts.clearContainer !== false) {
         adContainer.innerHTML = '';
       }
-      // Hide the dedicated ad <video> so it doesn't sit on top of content
       try { adVideoEl.pause(); adVideoEl.removeAttribute('src'); adVideoEl.load(); } catch {}
       adVideoEl.style.display = 'none';
     }
@@ -560,7 +571,6 @@
       stage.classList.remove('ad-playing');
       destroyImaManager();
 
-      // Resume hls content buffering that we paused during the ad
       if (state.hls) { try { state.hls.startLoad(); } catch {} }
 
       if (typeof done === 'function') {
@@ -601,12 +611,10 @@
             adVideoEl.style.display = 'block';
             setBuffering(false);
             try { video.pause(); } catch {}
-            // Yield bandwidth to the ad
             if (state.hls) { try { state.hls.stopLoad(); } catch {} }
           });
           imaAdsManager.addEventListener(google.ima.AdEvent.Type.LOADED, () => {
             clearTimeout(imaLoadTimer); imaLoadTimer = null;
-            // VPAID/empty creatives can fire LOADED but never STARTED
             clearTimeout(imaStartTimer);
             imaStartTimer = setTimeout(() => {
               if (!imaAdStarted) {
@@ -614,6 +622,8 @@
                 finishPreRoll('loaded-no-start');
               }
             }, AD_START_GRACE_MS);
+            // Pre-set volume before first frame
+            applyAdVolume();
           });
           imaAdsManager.addEventListener(google.ima.AdEvent.Type.STARTED, () => {
             clearTimeout(imaLoadTimer); imaLoadTimer = null;
@@ -623,11 +633,14 @@
             stage.classList.add('ad-playing');
             adVideoEl.style.display = 'block';
             setBuffering(false);
+            // Force element out of muted state and re-apply volume
+            applyAdVolume();
           });
           imaAdsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, () => finishPreRoll('content-resume'));
           imaAdsManager.addEventListener(google.ima.AdEvent.Type.ALL_ADS_COMPLETED, () => finishPreRoll('all-ads-completed'));
 
-          imaAdsManager.setVolume(state.volumePct === 0 ? 0 : Math.min(1, state.volumePct / 100));
+          // Initial volume set before start
+          applyAdVolume();
           const vm = isFullscreen() ? google.ima.ViewMode.FULLSCREEN : google.ima.ViewMode.NORMAL;
           imaAdsManager.init(stage.clientWidth || window.innerWidth, stage.clientHeight || window.innerHeight, vm);
           imaAdsManager.start();
@@ -646,7 +659,6 @@
     function initImaSdkOnce() {
       if (typeof google === 'undefined' || !google.ima) return false;
       try {
-        // VPAID disabled — the HilltopAds tag serves plain linear creatives.
         google.ima.settings.setVpaidMode(google.ima.ImaSdkSettings.VpaidMode.DISABLED);
 
         if (!imaDisplayContainer) {
@@ -677,6 +689,7 @@
       adVid.autoplay = true;
       adVid.playsInline = true;
       adVid.muted = state.volumePct === 0;
+      adVid.volume = state.volumePct === 0 ? 0 : Math.min(1, state.volumePct / 100);
       adVid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:41;';
       adContainer.innerHTML = '';
       adContainer.appendChild(adVid);
@@ -889,6 +902,8 @@
           selectStream(state.activeStreamIdx, { forceProxy: true, resumeAt });
         }
       }
+      // Mirror volume to the ad element + IMA manager if an ad is playing
+      applyAdVolume();
       document.getElementById('muteLabel').textContent = state.volumePct === 0 ? 'Muted' : `${state.volumePct}%`;
       document.getElementById('muteCtrlBtn').classList.toggle('active', state.volumePct === 0 || state.volumePct > 100);
       if (showIndicator) showOsd(`Volume ${state.volumePct}%`, (state.volumePct / 300) * 100);
@@ -938,6 +953,15 @@
     window.addEventListener('resize', resizeImaAds);
     stage.addEventListener('click', e => {
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      // Prime the ad <video> with a muted user-gesture play so Safari allows audio on it later
+      try {
+        if (!adVideoEl.dataset.primed) {
+          adVideoEl.dataset.primed = '1';
+          const wasMuted = adVideoEl.muted;
+          adVideoEl.muted = true;
+          adVideoEl.play().then(() => { adVideoEl.pause(); adVideoEl.muted = wasMuted; }).catch(() => { adVideoEl.muted = wasMuted; });
+        }
+      } catch {}
       if (state.userExitedFs || isFullscreen() || state.locked || state.adPlaying) return;
       if (e.target.closest('.no-auto-fs, .modal-bg, .ad-container')) return;
       enterFullscreenLandscape();
