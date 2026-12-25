@@ -672,7 +672,7 @@
     <div class="desktop-right">
       <button class="desktop-provider-btn" onclick="openDrawer()" title="Switch Provider">
         <span class="desktop-provider-dot"></span>
-        <span class="desktop-provider-label" id="desktopProviderLabel">MovieBox Web</span>
+        <span class="desktop-provider-label" id="desktopProviderLabel">1Flex</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <button class="desktop-search-trigger" onclick="openHeroSearch()" aria-label="Quick Search">
@@ -1027,16 +1027,15 @@
         const data = await api('/api/providers');
         state.providers = data.providers || [];
         const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const movieBoxWebProv =
-          state.providers.find(p => norm(p.value) === "movieboxweb" || norm(p.display_name) === "movieboxweb") ||
-          state.providers.find(p => norm(p.value).includes("movieboxweb") || norm(p.display_name).includes("movieboxweb")) ||
-          state.providers.find(p => norm(p.value) === "moviebox" || norm(p.display_name) === "moviebox") ||
-          state.providers.find(p => norm(p.value).includes("moviebox") || norm(p.display_name).includes("moviebox"));
-        const defProv = movieBoxWebProv || state.providers[0];
-        if (!localStorage.getItem("denzkie_default_movieboxweb") && movieBoxWebProv) {
-          state.provider = movieBoxWebProv.value;
+        const oneFlexProv =
+          state.providers.find(p => norm(p.value) === "1flex" || norm(p.display_name) === "1flex") ||
+          state.providers.find(p => norm(p.value).includes("1flex") || norm(p.display_name).includes("1flex"));
+        const defProv = oneFlexProv || state.providers[0];
+        if (!localStorage.getItem("denzkie_default_1flex") && oneFlexProv) {
+          state.provider = oneFlexProv.value;
           localStorage.setItem("denzkie_provider", state.provider);
-          localStorage.setItem("denzkie_default_movieboxweb", "1");
+          localStorage.setItem("denzkie_default_1flex", "1");
+          localStorage.removeItem("denzkie_default_movieboxweb");
         } else if (!state.provider || !state.providers.some(p => p.value === state.provider)) {
           state.provider = defProv?.value || "";
         }
