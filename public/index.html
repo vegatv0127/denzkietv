@@ -1,16 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta name="2b49143a766aaa3d0857257197e64a239a07af45" content="2b49143a766aaa3d0857257197e64a239a07af45" />
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NS4MKQTT"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
-  <script id="aclib" type="text/javascript" src="//acscdn.com/script/aclib.js"></script>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3353416113956628"
-     crossorigin="anonymous"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Denzkie TV</title>
@@ -44,10 +34,20 @@
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+      cursor: default;
+      user-select: none;
+      -webkit-user-select: none;
+      caret-color: transparent;
     }
 
     button, input { font: inherit; color: inherit; }
     button { cursor: pointer; border: none; background: none; }
+    input, textarea, [contenteditable="true"] {
+      cursor: text;
+      user-select: text;
+      -webkit-user-select: text;
+      caret-color: var(--m3-primary);
+    }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -1207,7 +1207,6 @@
       hist = hist.filter(x => !(x.link === item.link && (x.provider || state.provider) === prov));
       if (hist.length === before) return;
       setStore('denzkie_history', hist);
-      // Also clear playback progress for that item
       let prog = getStore('denzkie_progress', {});
       if (prog && typeof prog === 'object') {
         const progKey = `${prov}::${item.link}`;
@@ -1253,7 +1252,6 @@
       }).filter(Boolean));
       list = list.filter(x => !toDelete.has(x.link));
       setStore(storeKey, list);
-      // If history, also clear progress
       if (state.librarySub === 'history') {
         let prog = getStore('denzkie_progress', {});
         if (prog && typeof prog === 'object') {
@@ -1456,7 +1454,7 @@
       } catch (e) {
         if (reqId !== (state.scrollReqId || 0)) return;
         st.style.display = "block";
-        st.textContent = `Error: ${e.message}`;
+        st.textContent = `Error: ${esc(e.message)}`;
         state.scrollHasMore = false;
       } finally {
         if (reqId === (state.scrollReqId || 0)) {
@@ -1684,11 +1682,6 @@
     function clearProgress() { localStorage.removeItem('denzkie_progress'); }
 
     init();
-  </script>
-  <script type="text/javascript">
-    aclib.runAutoTag({
-        zoneId: 'jmzfgkp7uu',
-    });
   </script>
 </body>
 </html>
