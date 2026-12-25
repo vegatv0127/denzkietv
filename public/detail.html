@@ -1,12 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NS4MKQTT"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Details — Denzkie TV</title>
@@ -31,9 +25,19 @@
       background: var(--m3-background); color: var(--m3-on-background);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       min-height: 100vh; overflow-x: hidden;
+      cursor: default;
+      user-select: none;
+      -webkit-user-select: none;
+      caret-color: transparent;
     }
-    button, a { font: inherit; color: inherit; }
-    button { cursor: pointer; border: none; background: none; }
+    button, a { font: inherit; color: inherit; cursor: pointer; }
+    button { border: none; background: none; }
+    input, textarea, [contenteditable="true"] {
+      cursor: text;
+      user-select: text;
+      -webkit-user-select: text;
+      caret-color: var(--m3-primary);
+    }
 
     .info-page { max-width: 960px; margin: 0 auto; min-height: 100vh; padding-bottom: 112px; }
     .info-hero { position: relative; height: 340px; overflow: hidden; width: 100%; background: var(--m3-surface-low); }
@@ -157,183 +161,12 @@
       color: rgba(255,255,255,0.56); font-size: 11px; font-weight: 500; text-decoration: none;
     }
     .glass-tab.active, .glass-tab:hover { color: #FFFFFF; font-weight: 600; }
-
-    /* ===== PREMIUM PLAY NOTICE DIALOG ===== */
-    .notice-backdrop {
-      position: fixed; inset: 0; z-index: 90;
-      background:
-        radial-gradient(circle at 50% 40%, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.82) 60%),
-        rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(18px) saturate(120%);
-      -webkit-backdrop-filter: blur(18px) saturate(120%);
-      display: none; align-items: center; justify-content: center; padding: 20px;
-      animation: noticeFade 0.22s ease-out;
-    }
-    .notice-backdrop.open { display: flex; }
-    @keyframes noticeFade { from { opacity: 0; } to { opacity: 1; } }
-
-    .notice-card {
-      position: relative;
-      width: 100%; max-width: 420px; text-align: center;
-      background:
-        linear-gradient(180deg, rgba(40, 40, 46, 0.98) 0%, rgba(20, 20, 24, 0.98) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 28px; padding: 30px 24px 24px;
-      box-shadow:
-        0 0 0 1px rgba(255,255,255,0.04),
-        0 24px 70px rgba(0, 0, 0, 0.85),
-        0 0 80px rgba(255, 255, 255, 0.05);
-      overflow: hidden;
-      animation: noticePop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-    }
-    @keyframes noticePop {
-      from { opacity: 0; transform: scale(0.92) translateY(8px); }
-      to   { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    .notice-card::before {
-      content: "";
-      position: absolute; top: 0; left: 20%; right: 20%; height: 1.5px;
-      background: linear-gradient(90deg, transparent, var(--m3-primary), transparent);
-      opacity: 0.85;
-    }
-    .notice-card::after {
-      content: "";
-      position: absolute; top: -80px; left: 50%; transform: translateX(-50%);
-      width: 240px; height: 200px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(255,255,255,0.10) 0%, transparent 70%);
-      pointer-events: none;
-    }
-
-    .notice-icon-wrap {
-      position: relative; z-index: 1;
-      width: 68px; height: 68px; margin: 0 auto 18px;
-      border-radius: 20px;
-      display: grid; place-items: center;
-      background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.04));
-      border: 1px solid rgba(255,255,255,0.20);
-      color: var(--m3-primary);
-      box-shadow: 0 8px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.14);
-    }
-
-    .notice-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 5px 12px; margin-bottom: 14px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--m3-primary);
-      font-size: 0.72rem; font-weight: 800;
-      letter-spacing: 0.06em; text-transform: uppercase;
-    }
-    .notice-badge-dot {
-      width: 6px; height: 6px; border-radius: 50%;
-      background: var(--m3-primary);
-      box-shadow: 0 0 8px var(--m3-primary);
-      animation: noticeBlink 1.4s ease-in-out infinite;
-    }
-    @keyframes noticeBlink { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-
-    .notice-title {
-      position: relative; z-index: 1;
-      font-size: 1.28rem; font-weight: 800; line-height: 1.28;
-      color: var(--m3-on-surface); margin-bottom: 8px;
-      letter-spacing: -0.01em;
-    }
-    .notice-title-accent { color: var(--m3-primary); }
-
-    .notice-msg {
-      position: relative; z-index: 1;
-      font-size: 0.9rem; font-weight: 500; line-height: 1.55;
-      color: var(--m3-on-surface-variant);
-      margin-bottom: 22px;
-    }
-    .notice-msg strong { color: var(--m3-on-surface); font-weight: 700; }
-
-    .notice-hint {
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 10px 14px; margin-bottom: 18px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.045);
-      border: 1px dashed rgba(255, 255, 255, 0.14);
-      font-size: 0.78rem; font-weight: 600;
-      color: var(--m3-on-surface-variant);
-    }
-    .notice-hint svg { color: var(--m3-primary); flex-shrink: 0; }
-
-    .notice-actions { display: flex; gap: 10px; justify-content: center; position: relative; z-index: 1; }
-    .notice-btn-cancel {
-      flex: 1; height: 50px; border-radius: 999px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.14);
-      color: var(--m3-on-surface);
-      font-size: 0.92rem; font-weight: 700;
-      transition: background 0.16s ease, border-color 0.16s ease;
-    }
-    .notice-btn-cancel:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.24); }
-    .notice-btn-go {
-      flex: 1.35; height: 50px; border-radius: 999px;
-      background: linear-gradient(145deg, #FFFFFF, #E8E8E8);
-      color: var(--m3-on-primary);
-      font-size: 0.95rem; font-weight: 800;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      box-shadow: 0 8px 24px rgba(255,255,255,0.22), 0 2px 0 rgba(0,0,0,0.1);
-      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
-    }
-    .notice-btn-go:hover { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(255,255,255,0.3); filter: brightness(1.02); }
-    .notice-btn-go:active { transform: translateY(0) scale(0.98); }
-    .notice-btn-go svg { transition: transform 0.14s ease; }
-    .notice-btn-go:hover svg { transform: translateX(3px); }
-
-    @media (max-width: 420px) {
-      .notice-card { padding: 26px 18px 20px; border-radius: 24px; }
-      .notice-title { font-size: 1.14rem; }
-      .notice-icon-wrap { width: 58px; height: 58px; border-radius: 17px; margin-bottom: 14px; }
-      .notice-btn-cancel, .notice-btn-go { height: 46px; font-size: 0.88rem; }
-    }
   </style>
 </head>
 <body>
   <main class="info-page" id="detailRoot">
     <div class="status" style="padding-top:120px;"><div class="spinner"></div>Loading details...</div>
   </main>
-
-  <div class="notice-backdrop" id="playNoticeModal" role="dialog" aria-modal="true" aria-labelledby="playNoticeTitle" onclick="if (event.target === this) closePlayNotice()">
-    <div class="notice-card">
-      <div class="notice-icon-wrap" aria-hidden="true">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none" opacity="0.95"/>
-        </svg>
-      </div>
-
-      <div class="notice-badge">
-        <span class="notice-badge-dot"></span>
-        Heads up
-      </div>
-
-      <h2 class="notice-title" id="playNoticeTitle">
-        Let the Ads Finish — Your Video will Play at the End, or <span class="notice-title-accent">Click Skip AD</span>
-      </h2>
-
-      <p class="notice-msg">
-        Ads help keep Denzkie TV free. Your video starts automatically right after.
-      </p>
-
-      <div class="notice-hint">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
-        </svg>
-        <span>Tip: You can skip the ad after a few seconds.</span>
-      </div>
-
-      <div class="notice-actions">
-        <button type="button" class="notice-btn-cancel" onclick="closePlayNotice()">Cancel</button>
-        <button type="button" class="notice-btn-go" onclick="proceedToPlayer()">
-          Continue
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-        </button>
-      </div>
-    </div>
-  </div>
 
   <nav class="glass-bar-overlay" aria-label="Main navigation">
     <div class="glass-bar">
@@ -576,67 +409,17 @@
       }
     }
 
-    let pendingPlayIdx = null;
-
     function openPlayer(idx) {
-      const entry = state.currentQueue[idx];
-      if (!entry) return;
-      pendingPlayIdx = idx;
-      document.getElementById('playNoticeModal').classList.add('open');
-      document.body.style.overflow = 'hidden';
-    }
-
-    function closePlayNotice() {
-      pendingPlayIdx = null;
-      document.getElementById('playNoticeModal').classList.remove('open');
-      document.body.style.overflow = '';
-    }
-
-    // Stable short key so player.html knows the ad already played for this entry
-    function adKeyFor(entry) {
-      try {
-        const raw = String(entry.provider || '') + '|' + String(entry.link || '');
-        return btoa(unescape(encodeURIComponent(raw))).replace(/=+$/, '').slice(0, 24);
-      } catch { return ''; }
-    }
-
-    function proceedToPlayer() {
-      const idx = pendingPlayIdx;
-      closePlayNotice();
-      if (idx === null) return;
       const entry = state.currentQueue[idx];
       if (!entry) return;
 
       try { sessionStorage.setItem('denzkie_player_queue', JSON.stringify({ backUrl: location.href, items: state.currentQueue })); } catch {}
 
-      // Build the player URL
-      const playerUrl = `/player.html?${new URLSearchParams({
+      location.href = `/player.html?${new URLSearchParams({
         provider: entry.provider, link: entry.link, type: entry.type,
         title: entry.title, sub: entry.sub || '', idx: String(idx)
       }).toString()}`;
-
-      const adKey = adKeyFor(entry);
-
-      // Skip ad page entirely if it already played for this entry in this tab
-      let alreadyPlayed = false;
-      try { alreadyPlayed = sessionStorage.getItem('denzkie_ad_played_' + adKey) === '1'; } catch {}
-
-      if (alreadyPlayed) {
-        location.href = playerUrl;
-        return;
-      }
-
-      // Route through the dedicated ad page first.
-      // ad.html plays the VAST pre-roll, then location.replace()s to next.
-      location.href = `/ad.html?${new URLSearchParams({
-        next: playerUrl,
-        k: adKey
-      }).toString()}`;
     }
-
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && pendingPlayIdx !== null) closePlayNotice();
-    });
 
     applySavedSeed();
     loadDetailPage();
